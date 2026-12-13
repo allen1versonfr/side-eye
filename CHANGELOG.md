@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.12.1
+
+- **Larger VIP stream banners.** Banners have larger text, more room, and stay visible for 12 seconds.
+
 ## 3.12.0
 
 - **VIP stream banners.** Toggle VIP on a person in the People tab to show their new chat messages at the top
