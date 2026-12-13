@@ -10,12 +10,21 @@
   const deleted = "[data-a-target='chat-deleted-message-placeholder'], [data-test-selector='chat-deleted-message-placeholder'], .chat-line__message--deleted-notice";
 
   function showImage(card, src, alt = "") {
-    const image = el("img", { class: "tcw-chat-preview-image", alt, loading: "lazy", decoding: "async", referrerpolicy: "no-referrer" });
+    const image = el("img", { class: "tcw-chat-preview-image", alt, decoding: "async", referrerpolicy: "no-referrer" });
     image.hidden = true;
     image.addEventListener("load", () => { image.hidden = false; }, { once: true });
     image.addEventListener("error", () => image.remove(), { once: true });
-    card.prepend(image);
+    card.querySelector("a").prepend(image);
     image.src = src;
+  }
+
+  function showEmbed(card, src, label) {
+    if (!src || card.querySelector("iframe")) return;
+    card.append(el("iframe", {
+      class: "tcw-chat-preview-frame",
+      src, title: label + " preview", referrerpolicy: "no-referrer",
+      sandbox: "allow-scripts allow-same-origin", allow: "autoplay 'none'"
+    }));
   }
 
   function fetchMetadata(url) {
@@ -42,8 +51,15 @@
     if (description.trim()) {
       card.append(el("span", { class: "tcw-chat-preview-description" }, description.trim().slice(0, 250)));
     }
-    const thumbnail = TCWChatLib.previewUrl(data.thumbnail_url);
-    if (!preview.image && thumbnail) showImage(card, thumbnail.href);
+    const embed = preview.embed ||
+      (preview.label === "TikTok post" ? TCWChatLib.tiktokEmbed(data.embed_product_id) : null) ||
+      (preview.label === "Reddit" ? TCWChatLib.redditEmbed(data.html) : null);
+    if (embed) {
+      showEmbed(card, embed, preview.label);
+    } else {
+      const thumbnail = TCWChatLib.previewUrl(data.thumbnail_url);
+      if (!preview.image && thumbnail) showImage(card, thumbnail.href);
+    }
   }
 
   const observer = new IntersectionObserver((entries) => {
@@ -52,7 +68,10 @@
       const { line, preview } = waiting.get(card) || {};
       observer.unobserve(card);
       waiting.delete(card);
-      if (card.isConnected && line && !line.matches(".tcw-del") && !line.querySelector(deleted)) enrich(card, preview);
+      if (!card.isConnected || !line || line.matches(".tcw-del") || line.querySelector(deleted)) continue;
+      if (preview.image) showImage(card, preview.image, preview.label === "Image" ? "Image shared in chat" : "");
+      if (preview.embed) showEmbed(card, preview.embed, preview.label);
+      if (preview.metadata) enrich(card, preview);
     }
   });
 
@@ -73,18 +92,18 @@
     const text = info?.text ?? C.getText(line, C.getAuthor(line).display);
     const preview = TCWChatLib.chatLinkPreview(links) || TCWChatLib.chatLinkPreview(text);
     const existing = cards.get(line);
-    if (existing?.isConnected && existing.href === preview?.href) return;
+    if (existing?.isConnected && existing.dataset.href === preview?.href) return;
     remove(line);
     if (!preview) return;
 
-    const card = el("a", {
-      class: "tcw-chat-preview", href: preview.href, target: "_blank", rel: "noopener noreferrer",
-      referrerpolicy: "no-referrer"
-    }, el("span", { class: "tcw-chat-preview-label" }, preview.label));
+    const card = el("div", { class: "tcw-chat-preview", "data-href": preview.href },
+      el("a", {
+        class: "tcw-chat-preview-label", href: preview.href, target: "_blank", rel: "noopener noreferrer",
+        referrerpolicy: "no-referrer"
+      }, preview.label));
     cards.set(line, card);
     line.append(card);
-    if (preview.image) showImage(card, preview.image, preview.label === "Image" ? "Image shared in chat" : "");
-    if (preview.metadata) {
+    if (preview.image || preview.embed || preview.metadata) {
       waiting.set(card, { line, preview });
       observer.observe(card);
     }

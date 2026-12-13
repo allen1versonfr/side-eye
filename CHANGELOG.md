@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.13.1
+
+- **Inline Instagram, TikTok, and Reddit previews.** Embeddable posts open below their message in normal Twitch chat.
+  TikTok videos start paused.
+- **Fixed duplicate Pinned Channels sections.** Twitch sidebar rebuilds and extension reloads now show a single list.
+
 ## 3.13.0
 
 - **Link previews in Twitch chat.** Direct image links display inline below the message. Public YouTube, TikTok,
