@@ -211,6 +211,59 @@
     }
   }
 
+  // ---------- VIP chat banners ----------
+
+  const vipQueue = [];
+  let vipBanner = null;
+  let vipTimer = 0;
+
+  function closeVipBanner() {
+    clearTimeout(vipTimer);
+    vipBanner?.remove();
+    vipBanner = null;
+  }
+
+  function clearVipBanners() {
+    vipQueue.length = 0;
+    closeVipBanner();
+  }
+
+  function nextVipBanner() {
+    closeVipBanner();
+    const root = document.querySelector(PLAYER_SEL);
+    if (!S().enabled || !root || document.hidden) return clearVipBanners();
+
+    const current = location.pathname;
+    while (vipQueue.length) {
+      const { login, display, text, color, path, time } = vipQueue.shift();
+      const user = C.users.get(login);
+      if (path !== current || Date.now() - time > 20000 || !user?.enabled || !user.vip) continue;
+      vipBanner = el("div", { class: "tcw-vip-banner", style: { "--tcw-vip-color": color } },
+        el("div", { class: "tcw-vip-copy", role: "status" },
+          el("strong", {}, display), el("span", {}, text.trim().slice(0, 500))),
+        el("button", { type: "button", title: "Dismiss VIP message", "aria-label": "Dismiss VIP message" }, "×"));
+      const dismiss = vipBanner.querySelector("button");
+      dismiss.addEventListener("click", (event) => {
+        event.stopPropagation();
+        nextVipBanner();
+      });
+      root.append(vipBanner);
+      vipTimer = setTimeout(nextVipBanner, 6000);
+      break;
+    }
+  }
+
+  function showVipBanner(message) {
+    if (document.hidden) return;
+    vipQueue.push({ ...message, path: location.pathname, time: Date.now() });
+    if (vipQueue.length > 3) vipQueue.shift();
+    if (!vipBanner?.isConnected) nextVipBanner();
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) clearVipBanners();
+  });
+
   // ---------- audio processing ----------
 
   let ctx = null;
@@ -697,6 +750,7 @@
 
   C.attach({
     settings: (s, keys) => {
+      if (!s.enabled) clearVipBanners();
       if (!keys) return;
       if (["audioComp", "audioBoost", "audioMono", "audioLevel"].some((k) => keys.has(k))) {
         applyAudio();
@@ -705,7 +759,8 @@
       if (keys.has("audioButton")) ensureButton();
       if (keys.has("refreshButton")) ensureRefreshButton();
       if (keys.has("delayBadge")) updateDelayBadge();
-    }
+    },
+    nav: clearVipBanners
   });
 
   setInterval(() => {
@@ -728,5 +783,5 @@
     return g && g.lvl && levelOn() ? g.lvl.gain : null;
   }
 
-  C.player = { delayInfo, getVolume, setVolume, refreshPlayer, levelGain, PRESETS };
+  C.player = { delayInfo, getVolume, setVolume, refreshPlayer, levelGain, showVipBanner, PRESETS };
 })();

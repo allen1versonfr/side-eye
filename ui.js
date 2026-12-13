@@ -148,6 +148,11 @@ function personCard(u) {
       h("div", { class: "name", title: u.name }, u.name),
       h("div", { class: "meta" }, metaText(u))
     ),
+    h("button", {
+      type: "button", class: "btn ghost small vip-toggle", title: "Show this person's messages over the stream",
+      "aria-pressed": String(u.vip), "aria-label": "VIP stream banner for " + u.name,
+      onclick: () => update({ vip: !u.vip })
+    }, "VIP"),
     switchEl(u.enabled, (v) => update({ enabled: v }), { label: "Watching" }),
     h("button", {
       class: "icon-btn", title: open ? "Hide options" : "More options",
