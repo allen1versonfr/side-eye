@@ -213,6 +213,8 @@
 
   // ---------- VIP chat banners ----------
 
+  const VIP_BANNER_DURATION = 12000;
+  const VIP_QUEUE_LIMIT = 3;
   const vipQueue = [];
   let vipBanner = null;
   let vipTimer = 0;
@@ -237,7 +239,7 @@
     while (vipQueue.length) {
       const { login, display, text, color, path, time } = vipQueue.shift();
       const user = C.users.get(login);
-      if (path !== current || Date.now() - time > 20000 || !user?.enabled || !user.vip) continue;
+      if (path !== current || Date.now() - time > VIP_BANNER_DURATION * VIP_QUEUE_LIMIT || !user?.enabled || !user.vip) continue;
       vipBanner = el("div", { class: "tcw-vip-banner", style: { "--tcw-vip-color": color } },
         el("div", { class: "tcw-vip-copy", role: "status" },
           el("strong", {}, display), el("span", {}, text.trim().slice(0, 500))),
@@ -248,7 +250,7 @@
         nextVipBanner();
       });
       root.append(vipBanner);
-      vipTimer = setTimeout(nextVipBanner, 6000);
+      vipTimer = setTimeout(nextVipBanner, VIP_BANNER_DURATION);
       break;
     }
   }
@@ -256,7 +258,7 @@
   function showVipBanner(message) {
     if (document.hidden) return;
     vipQueue.push({ ...message, path: location.pathname, time: Date.now() });
-    if (vipQueue.length > 3) vipQueue.shift();
+    if (vipQueue.length > VIP_QUEUE_LIMIT) vipQueue.shift();
     if (!vipBanner?.isConnected) nextVipBanner();
   }
 
