@@ -517,7 +517,15 @@
       const host = url.hostname.replace(/^(?:www|m)\./, "");
       const path = url.pathname;
       const href = url.href;
-      if (/\.(?:avif|gif|jpe?g|png|webp|bmp)$/i.test(path)) return { href, image: href, label: "Image" };
+      const imageFile = /\.(?:avif|gif|jpe?g|png|webp|bmp)$/i.test(path);
+      const discordAttachment = (url.hostname === "cdn.discordapp.com" || url.hostname === "media.discordapp.net") &&
+        /^\/attachments\/\d+\/\d+\/[^/]+$/.test(path);
+      if (discordAttachment && (imageFile || !path.split("/").at(-1).includes(".") ||
+          /^(?:avif|gif|jpe?g|png|webp)$/i.test(url.searchParams.get("format") || ""))) {
+        // Discord attachment URLs can be signed. Keep the original path and query intact.
+        return { href, image: href, label: "Discord image" };
+      }
+      if (imageFile) return { href, image: href, label: "Image" };
 
       let label, endpoint, canonical, image, embed;
       if (host === "youtube.com" || host === "youtu.be") {
