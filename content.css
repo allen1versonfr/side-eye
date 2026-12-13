@@ -452,6 +452,53 @@ html.tw-root--theme-light .tcw-watch.tcw-delay { background: rgba(0, 173, 3, .16
 .tcw-sidebar-pin-row:focus-within {
   background: var(--color-background-interactable-hover, #2f2f35);
 }
+
+.tcw-vip-banner {
+  position: absolute;
+  z-index: 12;
+  top: .8rem;
+  inset-inline: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  width: max-content;
+  max-width: min(82%, 76rem);
+  margin-inline: auto;
+  padding: .8rem 1rem;
+  border: 1px solid #ffffff30;
+  border-inline-start: .4rem solid var(--tcw-vip-color, #bf94ff);
+  border-radius: .6rem;
+  background: #18181b;
+  color: #efeff1;
+  box-shadow: 0 .3rem 1rem #0006;
+  font-size: 1.4rem;
+  line-height: 1.4;
+  pointer-events: none;
+}
+.tcw-vip-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.tcw-vip-copy span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.tcw-vip-banner button {
+  flex: 0 0 auto;
+  padding: 0 .4rem;
+  border-radius: .3rem;
+  background: transparent;
+  color: inherit;
+  font-size: 1.8rem;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.tcw-vip-banner button:hover { background: #ffffff26; }
 .tcw-sidebar-initial {
   display: grid;
   flex: 0 0 2.8rem;

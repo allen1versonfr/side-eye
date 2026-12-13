@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.12.0
+
+- **VIP stream banners.** Toggle VIP on a person in the People tab to show their new chat messages at the top
+  of the player. Banners use the person's highlight color and can be dismissed or left to disappear after six seconds.
+
 ## 3.11.0
 
 - **Pin followed streamers.** Use the pin button on a followed channel to keep it in Pinned Channels at the top of

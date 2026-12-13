@@ -323,6 +323,9 @@
     recent.set(key, now);
     if (recent.size > 200) for (const [k, t] of recent) if (now - t > 10000) recent.delete(k);
 
+    if (IS_TOP && user.vip && text.trim()) {
+      globalThis.TCWChat.player?.showVipBanner({ login: user.login, display: author.display || user.name, text, color: user.color });
+    }
     hits++;
     debug("message from watched user", user.login, text);
     browser.runtime

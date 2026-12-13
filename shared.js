@@ -107,7 +107,7 @@ var TCW = (() => {
   };
 
   // What travels through Firefox Sync. Message counts and the activity log stay on each computer.
-  const SYNC_USER_FIELDS = ["name", "color", "enabled", "sound", "notify", "note", "added"];
+  const SYNC_USER_FIELDS = ["name", "color", "enabled", "vip", "sound", "notify", "note", "added"];
   const LOCAL_ONLY_SETTINGS = ["syncEnabled", "debug"];
 
   // [frequency, start offset (s), duration (s), waveform]
@@ -180,6 +180,7 @@ var TCW = (() => {
       login: normalize(clean),
       color: pickColor(users),
       enabled: true,
+      vip: false,
       sound: "default",
       notify: true,
       note: "",
@@ -201,6 +202,7 @@ var TCW = (() => {
       login,
       color: /^#[0-9a-f]{6}$/i.test(u.color) ? u.color : PALETTE[i % PALETTE.length],
       enabled: u.enabled !== false,
+      vip: u.vip === true,
       sound: u.sound === "none" || SOUNDS[u.sound] ? u.sound : "default",
       notify: u.notify !== false,
       note: typeof u.note === "string" ? u.note.slice(0, 200) : "",

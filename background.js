@@ -130,7 +130,9 @@ async function pullSync(union) {
   }
 
   const remoteUsers = new Map();
+  const legacyVip = new Set();
   Object.keys(remote).filter((k) => k.startsWith("u:")).forEach((k, i) => {
+    if (typeof remote[k]?.vip !== "boolean") legacyVip.add(k.slice(2));
     const f = TCW.fixUser({ ...remote[k], login: k.slice(2) }, i);
     if (f) remoteUsers.set(f.login, f);
   });
@@ -144,6 +146,7 @@ async function pullSync(union) {
       continue;
     }
     const merged = { ...u, ...syncedUser(r) };
+    if (legacyVip.has(u.login)) merged.vip = u.vip;
     if (!sameFields(u, merged, TCW.SYNC_USER_FIELDS)) changed = true;
     next.push(merged);
     remoteUsers.delete(u.login);
@@ -194,7 +197,7 @@ async function addUsers(names) {
   return { added, existing };
 }
 
-const EDITABLE = ["name", "color", "enabled", "sound", "notify", "note", "hits", "lastSeen"];
+const EDITABLE = ["name", "color", "enabled", "vip", "sound", "notify", "note", "hits", "lastSeen"];
 
 async function updateUser(login, patch) {
   const { users } = await load();
