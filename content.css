@@ -501,6 +501,41 @@ html.tw-root--theme-light .tcw-watch.tcw-delay { background: rgba(0, 173, 3, .16
   pointer-events: auto;
 }
 .tcw-vip-banner button:hover { background: #ffffff26; }
+
+.tcw-chat-preview {
+  display: grid;
+  width: fit-content;
+  box-sizing: border-box;
+  max-width: 100%;
+  gap: .3rem;
+  margin: .4rem 0 .2rem;
+  padding: .5rem .7rem;
+  border: 1px solid var(--color-border-base, #777);
+  border-radius: .5rem;
+  color: var(--color-text-base, inherit);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.tcw-chat-preview:hover,
+.tcw-chat-preview:focus-visible {
+  background: var(--color-background-interactable-hover, #8882);
+  text-decoration: none;
+}
+.tcw-chat-preview-label { font-size: .85em; opacity: .8; }
+.tcw-chat-preview-image {
+  max-width: 100%;
+  max-height: 12rem;
+  object-fit: contain;
+  border-radius: .3rem;
+}
+.tcw-chat-preview-description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.tcw-del .tcw-chat-preview { display: none; }
+
 .tcw-sidebar-initial {
   display: grid;
   flex: 0 0 2.8rem;

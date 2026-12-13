@@ -1,0 +1,106 @@
+/* Inline image and social link previews for regular Twitch chat rows. */
+(() => {
+  "use strict";
+  const C = globalThis.TCWChat;
+  if (!C) return;
+  const { el } = C;
+  const cards = new WeakMap();
+  const waiting = new Map();
+  const metadata = new Map();
+  const deleted = "[data-a-target='chat-deleted-message-placeholder'], [data-test-selector='chat-deleted-message-placeholder'], .chat-line__message--deleted-notice";
+
+  function showImage(card, src, alt = "") {
+    const image = el("img", { class: "tcw-chat-preview-image", alt, loading: "lazy", decoding: "async", referrerpolicy: "no-referrer" });
+    image.hidden = true;
+    image.addEventListener("load", () => { image.hidden = false; }, { once: true });
+    image.addEventListener("error", () => image.remove(), { once: true });
+    card.prepend(image);
+    image.src = src;
+  }
+
+  function fetchMetadata(url) {
+    const cached = metadata.get(url);
+    if (cached && Date.now() < cached.expires) return cached.result;
+    const result = fetch(url, {
+      credentials: "omit", referrerPolicy: "no-referrer", redirect: "error", signal: AbortSignal.timeout(4000)
+    }).then((response) => response.ok ? response.json() : null).catch(() => null);
+    metadata.delete(url);
+    metadata.set(url, { result, expires: Date.now() + 5 * 60000 });
+    if (metadata.size > 100) metadata.delete(metadata.keys().next().value);
+    return result;
+  }
+
+  async function enrich(card, preview) {
+    const data = await fetchMetadata(preview.metadata);
+    if (!data || !card.isConnected) return;
+    let description = typeof data.title === "string" ? data.title : "";
+    if (!description && preview.label === "X post" && typeof data.html === "string") {
+      const paragraph = /<p(?:\s[^>]*)?>([\s\S]*?)<\/p>/i.exec(data.html)?.[1] || "";
+      const plain = paragraph.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "").replace(/</g, "&lt;");
+      description = new DOMParser().parseFromString(plain, "text/html").body.textContent;
+    }
+    if (description.trim()) {
+      card.append(el("span", { class: "tcw-chat-preview-description" }, description.trim().slice(0, 250)));
+    }
+    const thumbnail = TCWChatLib.previewUrl(data.thumbnail_url);
+    if (!preview.image && thumbnail) showImage(card, thumbnail.href);
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    for (const { target: card, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      const { line, preview } = waiting.get(card) || {};
+      observer.unobserve(card);
+      waiting.delete(card);
+      if (card.isConnected && line && !line.matches(".tcw-del") && !line.querySelector(deleted)) enrich(card, preview);
+    }
+  });
+
+  function remove(line) {
+    const card = cards.get(line);
+    if (!card) return;
+    observer.unobserve(card);
+    waiting.delete(card);
+    cards.delete(line);
+    card.remove();
+  }
+
+  function render(line, info) {
+    if (!C.settings.enabled || line.matches(".tcw-del") || line.querySelector(deleted)) return remove(line);
+    const links = [...line.querySelectorAll("a[href]")].filter((anchor) =>
+      anchor.closest(C.BODY_SEL) || anchor.matches("a.link-fragment, a[data-a-target='chat-message-link']")
+    ).map((anchor) => anchor.href).join(" ");
+    const text = info?.text ?? C.getText(line, C.getAuthor(line).display);
+    const preview = TCWChatLib.chatLinkPreview(links) || TCWChatLib.chatLinkPreview(text);
+    const existing = cards.get(line);
+    if (existing?.isConnected && existing.href === preview?.href) return;
+    remove(line);
+    if (!preview) return;
+
+    const card = el("a", {
+      class: "tcw-chat-preview", href: preview.href, target: "_blank", rel: "noopener noreferrer",
+      referrerpolicy: "no-referrer"
+    }, el("span", { class: "tcw-chat-preview-label" }, preview.label));
+    cards.set(line, card);
+    line.append(card);
+    if (preview.image) showImage(card, preview.image, preview.label === "Image" ? "Image shared in chat" : "");
+    if (preview.metadata) {
+      waiting.set(card, { line, preview });
+      observer.observe(card);
+    }
+  }
+
+  // Twitch retires chat rows as new messages arrive. Release pending work for detached cards.
+  setInterval(() => {
+    for (const [card, { line }] of waiting) if (!card.isConnected) remove(line);
+  }, 15000);
+  C.attach({
+    line: render,
+    changed: render,
+    nav: () => { for (const line of C.lines()) remove(line); },
+    settings: (settings, keys) => {
+      if (!keys?.has("enabled")) return;
+      for (const line of C.lines()) if (line.isConnected) render(line);
+    }
+  });
+})();

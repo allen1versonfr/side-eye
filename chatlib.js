@@ -497,6 +497,61 @@
     return { gain, loud, hold };
   }
 
+  // ---------- chat link previews ----------
+
+  function previewUrl(value) {
+    if (typeof value !== "string" || value.length > 2048) return null;
+    try {
+      const url = new URL(value);
+      const publicHost = /\.[a-z]{2,}$/i.test(url.hostname) && !/\.(?:localhost|local|internal|lan|home|test|invalid|onion)$/i.test(url.hostname);
+      return url.protocol === "https:" && !url.username && !url.password && !url.port && publicHost ? url : null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function chatLinkPreview(text) {
+    for (const match of text.matchAll(/https:\/\/[^\s<>"']+/gi)) {
+      const url = previewUrl(match[0].replace(/[.,!?;:)\]}]+$/, ""));
+      if (!url) continue;
+      const host = url.hostname.replace(/^(?:www|m)\./, "");
+      const path = url.pathname;
+      const href = url.href;
+      if (/\.(?:avif|gif|jpe?g|png|webp|bmp)$/i.test(path)) return { href, image: href, label: "Image" };
+
+      let label, endpoint, canonical, image;
+      if (host === "youtube.com" || host === "youtu.be") {
+        const id = host === "youtu.be" ? path.slice(1) : url.searchParams.get("v") || /^\/(?:shorts|live)\/([\w-]+)\/?$/.exec(path)?.[1];
+        if (!/^[\w-]{11}$/.test(id ?? "")) continue;
+        label = "YouTube video";
+        canonical = "https://www.youtube.com/watch?v=" + id;
+        endpoint = "https://www.youtube.com/oembed";
+        image = "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg";
+      } else if (host === "x.com" || host === "twitter.com") {
+        const post = /^\/(?:\w+|i\/web)\/status\/\d+(?=\/|$)/.exec(path)?.[0];
+        if (!post) continue;
+        label = "X post";
+        canonical = "https://x.com" + post;
+        endpoint = "https://publish.x.com/oembed";
+      } else if (host === "tiktok.com" || host === "vm.tiktok.com" || host === "vt.tiktok.com") {
+        if (host === "tiktok.com" && !/^\/(?:@[^/]+\/(?:video|photo)\/\d+|t\/[\w-]+)/.test(path)) continue;
+        label = "TikTok post";
+        canonical = url.origin + path;
+        endpoint = "https://www.tiktok.com/oembed";
+      } else {
+        label = {
+          "instagram.com": "Instagram", "reddit.com": "Reddit", "redd.it": "Reddit",
+          "bsky.app": "Bluesky", "threads.net": "Threads", "threads.com": "Threads",
+          "facebook.com": "Facebook", "fb.watch": "Facebook", "twitch.tv": "Twitch", "clips.twitch.tv": "Twitch clip"
+        }[host];
+        if (typeof label !== "string") continue;
+      }
+      const metadata = endpoint ? endpoint + "?omit_script=true&url=" + encodeURIComponent(canonical) : null;
+      return { href, label, metadata, image };
+    }
+    return null;
+  }
+
   // ---------- reading messages aloud ----------
 
   // What text-to-speech says for a chat message: links shortened, emote spam collapsed, kept short.
@@ -639,7 +694,8 @@
     parseIrc, parseBadges, ircEvent, unescapeTag, sevenTvEmote, sevenTvSet,
     bttvEmote, ffzEmote, ffzSets, mergeEmotes, apply7tvChange, sevenEntitlement,
     splitList, compileTerms, matchTerms, loginSet, msgKey, spamDetector, topEmotes, fmtDuration,
-    unmutePlaylist, learnRecord, rankEmotes, LEVEL_PRESETS, LEVEL_TARGET, levelerStep, keepWorking, ttsText, pinKey, addPin, endPin
+    unmutePlaylist, learnRecord, rankEmotes, LEVEL_PRESETS, LEVEL_TARGET, levelerStep, keepWorking, ttsText, pinKey, addPin, endPin,
+    chatLinkPreview, previewUrl
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = API;

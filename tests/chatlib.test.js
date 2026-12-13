@@ -4,6 +4,21 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const L = require("../chatlib.js");
 
+test("chat previews use the actual image and restrict metadata requests to supported providers", () => {
+  const image = L.chatLinkPreview("Look (https://i.imgur.com/picture.PNG?size=large).");
+  assert.equal(image.image, "https://i.imgur.com/picture.PNG?size=large");
+  assert.equal(L.chatLinkPreview("https://127.0.0.1/picture.png"), null);
+  assert.equal(L.chatLinkPreview("https://user@example.org/picture.png"), null);
+  assert.equal(L.chatLinkPreview("https://youtube.com.example.org/watch?v=dQw4w9WgXcQ"), null);
+  const youtube = L.chatLinkPreview("https://youtu.be/dQw4w9WgXcQ?si=tracking");
+  assert.equal(youtube.image, "https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg");
+  assert.equal(new URL(youtube.metadata).searchParams.get("url"), "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+  const post = L.chatLinkPreview("https://twitter.com/TwitterDev/status/560070183650213889/photo/1");
+  assert.equal(new URL(post.metadata).origin, "https://publish.x.com");
+  assert.equal(new URL(post.metadata).searchParams.get("url"), "https://x.com/TwitterDev/status/560070183650213889");
+  assert.equal(L.chatLinkPreview("https://www.instagram.com/p/example/").metadata, null);
+});
+
 test("parseIrc reads tags, prefix, command and trailing text", () => {
   const m = L.parseIrc("@badge-info=;badges=moderator/1,subscriber/12;display-name=Some\\sOne;id=abc;first-msg=1 :someone!someone@someone.tmi.twitch.tv PRIVMSG #chan :hello there: friend\r\n");
   assert.equal(m.command, "PRIVMSG");

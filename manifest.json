@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Twitch Chat Watcher",
-  "version": "3.12.1",
+  "version": "3.13.0",
   "description": "Watchlist alerts, 7TV emotes, emote menu, highlights, filters, deleted-message recovery, moderation tools, VOD unmute and auto-claim for Twitch chat.",
   "icons": {
     "48": "icons/icon-48.png",
@@ -20,7 +20,10 @@
     "*://*.akamaized.net/*",
     "*://*.twitchcdn.net/*",
     "*://*.jtvnw.net/*",
-    "*://*.live-video.net/*"
+    "*://*.live-video.net/*",
+    "https://www.youtube.com/*",
+    "https://www.tiktok.com/*",
+    "https://publish.x.com/*"
   ],
   "browser_specific_settings": {
     "gecko": {
@@ -59,6 +62,7 @@
         "chat-input.js",
         "emotes.js",
         "chat-tools.js",
+        "chat-previews.js",
         "pins.js",
         "sidebar.js",
         "autoclaim.js",
