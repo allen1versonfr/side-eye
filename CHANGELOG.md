@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.13.0
+
+- **Link previews in Twitch chat.** Direct image links display inline below the message. Public YouTube, TikTok,
+  and X links show available thumbnails or excerpts, and other recognized social links get a clickable card.
+
 ## 3.12.1
 
 - **Larger VIP stream banners.** Banners have larger text, more room, and stay visible for 12 seconds.
