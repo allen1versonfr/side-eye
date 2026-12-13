@@ -422,3 +422,99 @@ html.tw-root--theme-light .tcw-watch.tcw-delay { background: rgba(0, 173, 3, .16
 .tcw-pin-empty { padding: 14px 12px; color: #adadb8; }
 .tcw-pin-foot { padding: 6px 10px; border-top: 1px solid #2f2f35; color: #adadb8; font-size: 11px; }
 @media (prefers-reduced-motion: reduce) { .tcw-pins-pop { animation: none; } }
+/* Followed-channel pins */
+.tcw-sidebar-pins {
+  container-type: inline-size;
+  padding: .5rem 0;
+  color: var(--color-text-base, #efeff1);
+}
+.tcw-sidebar-pins h2 {
+  margin: 0 1rem .4rem;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+.tcw-sidebar-pin-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.tcw-sidebar-pin-row > a {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  flex: 1;
+  min-width: 0;
+  padding: .3rem .8rem;
+  color: inherit;
+  text-decoration: none;
+}
+.tcw-sidebar-pin-row:hover,
+.tcw-sidebar-pin-row:focus-within {
+  background: var(--color-background-interactable-hover, #2f2f35);
+}
+.tcw-sidebar-initial {
+  display: grid;
+  flex: 0 0 2.8rem;
+  height: 2.8rem;
+  place-items: center;
+  border-radius: 50%;
+  background: #5c16c5;
+  color: #fff;
+  font-weight: 600;
+}
+.tcw-sidebar-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tcw-sidebar-pin-host {
+  position: relative;
+}
+.tcw-sidebar-pin {
+  display: grid;
+  flex: 0 0 auto;
+  width: 2.4rem;
+  height: 2.4rem;
+  place-items: center;
+  border: 0;
+  border-radius: .4rem;
+  background: var(--color-background-alt, #26262c);
+  color: var(--color-text-base, #efeff1);
+  cursor: pointer;
+}
+.tcw-sidebar-pin:hover {
+  background: var(--color-background-interactable-hover, #3a3a40);
+}
+.tcw-sidebar-pin-host > .tcw-sidebar-pin {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: .2rem;
+  top: 50%;
+  translate: 0 -50%;
+  opacity: 0;
+}
+.tcw-sidebar-pin-host:hover > .tcw-sidebar-pin,
+.tcw-sidebar-pin-host:focus-within > .tcw-sidebar-pin {
+  opacity: 1;
+}
+@container (max-width: 7rem) {
+  .tcw-sidebar-pins h2,
+  .tcw-sidebar-name {
+    display: none;
+  }
+  .tcw-sidebar-pin-row {
+    position: relative;
+  }
+  .tcw-sidebar-pin-row > .tcw-sidebar-pin {
+    position: absolute;
+    inset-inline-end: 0;
+    width: 1.6rem;
+    height: 1.6rem;
+    align-self: start;
+    opacity: 0;
+  }
+  .tcw-sidebar-pin-row:hover > .tcw-sidebar-pin,
+  .tcw-sidebar-pin-row:focus-within > .tcw-sidebar-pin {
+    opacity: 1;
+  }
+}

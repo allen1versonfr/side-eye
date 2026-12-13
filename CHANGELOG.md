@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.11.0
+
+- **Pin followed streamers.** Use the pin button on a followed channel to keep it in Pinned Channels at the top of
+  the Twitch sidebar, even when the streamer is offline or hidden by Twitch's list limit.
+- **Stable Volume works with Compressor and Boost.** It measures audio after compression, leaves peak headroom
+  for manual boost, and holds its gain through quiet pauses.
+- **Twitch chat highlights have more colors.** New watchlist entries get unused colors. Use **Fix duplicate colors**
+  in the People tab to reassign repeats in your existing watchlist.
+
 ## 3.10.1
 
 - **Fixed streams getting muted on their own.**

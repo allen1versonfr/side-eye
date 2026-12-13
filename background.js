@@ -806,10 +806,31 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       return serial(() => addUsers(msg.names));
     case "updateUser":
       return serial(() => updateUser(msg.login, msg.patch));
+    case "fixDuplicateColors":
+      return serial(async () => {
+        const { users } = await load();
+        const changed = TCW.fixDuplicateColors(users);
+        if (changed) {
+          await browser.storage.local.set({ users });
+          await pushSync();
+        }
+        return changed;
+      });
     case "removeUser":
       return serial(() => removeUser(msg.login));
     case "setSettings":
       return serial(() => setSettings(msg.patch));
+    case "sidebarPin:set":
+      return serial(async () => {
+        if (!/^[a-z0-9_]{1,25}$/.test(msg.login) || typeof msg.pinned !== "boolean") return;
+        const { sidebarPins } = await browser.storage.local.get("sidebarPins");
+        const pins = Array.isArray(sidebarPins) ? sidebarPins : [];
+        const existing = pins.some((p) => p.login === msg.login);
+        if (existing === msg.pinned) return;
+        const label = String(msg.label || "").trim().slice(0, 40) || msg.login;
+        const next = msg.pinned ? [{ login: msg.login, label }, ...pins] : pins.filter((p) => p.login !== msg.login);
+        await browser.storage.local.set({ sidebarPins: next });
+      });
     case "clearLog":
       return serial(() => browser.storage.local.set({ log: [] }));
     case "pins:add":
