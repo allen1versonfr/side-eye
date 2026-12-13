@@ -119,7 +119,12 @@ var TCW = (() => {
     alert: { label: "Alert", notes: [[988, 0, 0.1, "square"], [988, 0.16, 0.1, "square"], [988, 0.32, 0.1, "square"]] }
   };
 
-  const PALETTE = ["#ffcc00", "#00e0ff", "#ff5fa2", "#7cff6b", "#ff8a3d", "#b18cff", "#ff4d4d", "#4dd2a6"];
+  const PALETTE = [
+    "#ffcc00", "#00e0ff", "#ff5fa2", "#7cff6b", "#ff8a3d", "#b18cff", "#ff4d4d", "#4dd2a6",
+    "#6899ff", "#ff8bdb", "#c6e45b", "#53a876", "#f0ab79", "#bf73e5", "#e6ef9a", "#4aaed4",
+    "#db739a", "#ffecba", "#23b9a8", "#c9a6ff", "#e87660", "#9bc53d", "#a3dbff", "#f6a7a3",
+    "#48cce8", "#ffbf59", "#83d8bd", "#9a9bf1", "#f36acb", "#d8bd80", "#b6ec78", "#eda4e7"
+  ];
 
   function normalize(name) {
     return String(name == null ? "" : name)
@@ -132,8 +137,40 @@ var TCW = (() => {
   }
 
   function pickColor(users) {
-    const used = new Set((users || []).map((u) => u.color));
-    return PALETTE.find((c) => !used.has(c)) || PALETTE[(users || []).length % PALETTE.length];
+    return unusedColor(new Set((users || []).map((u) => u.color.toLowerCase())));
+  }
+
+  function unusedColor(used) {
+    const preset = PALETTE.find((color) => !used.has(color));
+    if (preset) return preset;
+    // Walk the RGB space with an odd stride, so we visit each color once before wrapping.
+    for (let i = 1; i <= 0x1000000; i++) {
+      const rgb = Math.imul(i, 0x9e3779) & 0xffffff;
+      const red = rgb >> 16;
+      const green = (rgb >> 8) & 255;
+      const blue = rgb & 255;
+      if (Math.max(red, green, blue) < 168 || 0.21 * red + 0.72 * green + 0.07 * blue < 80) continue;
+      const color = "#" + rgb.toString(16).padStart(6, "0");
+      if (!used.has(color)) return color;
+    }
+    return PALETTE[0];
+  }
+
+  function fixDuplicateColors(users) {
+    const used = new Set(users.map((u) => u.color.toLowerCase()));
+    const seen = new Set();
+    let changed = 0;
+    for (const user of users) {
+      const color = user.color.toLowerCase();
+      if (!seen.has(color)) {
+        seen.add(color);
+        continue;
+      }
+      user.color = unusedColor(used);
+      used.add(user.color);
+      changed++;
+    }
+    return changed;
   }
 
   function newUser(name, users) {
@@ -228,6 +265,6 @@ var TCW = (() => {
 
   return {
     DEFAULT_SETTINGS, SOUNDS, PALETTE, SYNC_USER_FIELDS, LOCAL_ONLY_SETTINGS,
-    normalize, pickColor, newUser, fixUser, playSound, ago, duration, dayKey
+    normalize, pickColor, newUser, fixUser, fixDuplicateColors, playSound, ago, duration, dayKey
   };
 })();

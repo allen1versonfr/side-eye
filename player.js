@@ -262,6 +262,8 @@
     shelf.gain.value = 4;
     const meter = ctx.createAnalyser();
     meter.fftSize = 2048;
+    const peaks = ctx.createAnalyser();
+    peaks.fftSize = 4096;
     const sink = ctx.createGain(); // keeps the meter running without adding sound
     sink.gain.value = 0;
     const comp = ctx.createDynamicsCompressor();
@@ -273,15 +275,22 @@
     limiter.ratio.value = 20;
     limiter.attack.value = 0.001;
     limiter.release.value = 0.1;
-    g = { src, mono, level, comp, makeup, boost, limiter, hp, shelf, meter, sink, lvl: rememberedLevel() };
-    if (g.lvl) level.gain.value = Math.pow(10, g.lvl.gain / 20);
+    g = { src, mono, level, comp, makeup, boost, limiter, hp, shelf, meter, peaks, sink };
     graphs.set(vid, g);
-    wire(g);
+    wire(g, vid);
+    vid.addEventListener("volumechange", () => updateThreshold(g, vid));
     return g;
   }
 
+  function updateThreshold(g, vid) {
+    const preset = PRESETS[S().audioComp];
+    if (!preset) return;
+    const offset = levelOn() ? 20 * Math.log10(Math.max(0.001, vid.volume)) : 0;
+    g.comp.threshold.setTargetAtTime(Math.max(-100, preset[0] + offset), ctx.currentTime, 0.03);
+  }
+
   // Connects only the stages that are in use, so "off" really is the untouched sound.
-  function wire(g) {
+  function wire(g, vid) {
     const s = S();
     const nodes = Object.values(g).filter((n) => n && typeof n.disconnect === "function");
     for (const n of nodes) try { n.disconnect(); } catch (e) { /* not connected */ }
@@ -293,24 +302,10 @@
       chain.push(g.mono);
     }
     const leveling = levelOn();
-    if (leveling) {
-      const tap = chain[chain.length - 1];
-      tap.connect(g.hp);
-      g.hp.connect(g.shelf);
-      g.shelf.connect(g.meter);
-      g.meter.connect(g.sink);
-      g.sink.connect(ctx.destination);
-      if (!g.lvl) g.lvl = rememberedLevel();
-      g.level.gain.value = g.lvl ? Math.pow(10, g.lvl.gain / 20) : 1;
-      chain.push(g.level);
-    } else {
-      g.lvl = null;
-      g.level.gain.value = 1;
-    }
     const p = PRESETS[s.audioComp];
     if (p) {
-      const [th, knee, ratio, attack, release, gain] = p;
-      g.comp.threshold.value = th;
+      const [, knee, ratio, attack, release, gain] = p;
+      updateThreshold(g, vid);
       g.comp.knee.value = knee;
       g.comp.ratio.value = ratio;
       g.comp.attack.value = attack;
@@ -318,12 +313,26 @@
       g.makeup.gain.value = gain;
       chain.push(g.comp, g.makeup);
     }
-    const boost = Math.max(100, Math.min(400, Number(s.audioBoost) || 100)) / 100;
-    if (boost > 1) {
-      g.boost.gain.value = boost;
-      chain.push(g.boost);
+    g.boost.gain.value = Math.max(100, Math.min(400, Number(s.audioBoost) || 100)) / 100;
+    if (leveling) {
+      const tap = chain[chain.length - 1];
+      tap.connect(g.hp);
+      tap.connect(g.peaks);
+      g.hp.connect(g.shelf);
+      g.shelf.connect(g.meter);
+      g.meter.connect(g.sink);
+      g.peaks.connect(g.sink);
+      g.sink.connect(ctx.destination);
+      resetLevel(g);
+      chain.push(g.level);
+    } else {
+      g.lvl = null;
+      g.levelKey = null;
+      g.level.gain.cancelScheduledValues(ctx.currentTime);
+      g.level.gain.value = 1;
     }
-    if (p || boost > 1 || leveling) chain.push(g.limiter); // keep loud parts from clipping
+    if (g.boost.gain.value > 1) chain.push(g.boost);
+    if (p || g.boost.gain.value > 1 || leveling) chain.push(g.limiter);
     chain.push(ctx.destination);
     for (let i = 0; i < chain.length - 1; i++) chain[i].connect(chain[i + 1]);
   }
@@ -332,7 +341,7 @@
     const vid = mainVideo();
     if (!vid) return;
     const g = graphs.get(vid);
-    if (g) return wire(g);
+    if (g) return wire(g, vid);
     if (!wantProcessing() || !gestured) return;
     try {
       if (!ctx) newContext();
@@ -347,7 +356,7 @@
   // Measures how loud the stream is (before your own volume) and turns the level stage up or down to keep it even.
 
   let levelBuf = null;
-  let levelAt = 0;
+  let peakBuf = null;
 
   // Each channel's settled level is remembered, so a new stream, a refresh or the next visit starts at the right
   // volume instead of taking a few seconds to find it. Stored only on this computer.
@@ -356,20 +365,30 @@
   browser.storage.local.get("levelMem").then((d) => { levelMem = d.levelMem && typeof d.levelMem === "object" ? d.levelMem : {}; }).catch(() => {});
 
   function levelKey() {
-    return channelNow() || (/^\/videos\/\d+/.test(location.pathname) ? "vod" : "");
+    return channelNow() || (/^\/videos\/\d+/.exec(location.pathname) || [])[0] || "";
   }
 
-  function rememberedLevel() {
-    const m = levelOn() && levelMem[levelKey()];
-    if (!m || Date.now() - m.t > 30 * 86400000) return null;
-    return { gain: Number(m.gain) || 0, loud: Number(m.loud) || TCWChatLib.LEVEL_TARGET, hold: 0 };
-  }
-
-  function saveLevel(lvl) {
+  function resetLevel(g) {
     const key = levelKey();
+    const { audioLevel, audioComp, audioMono } = S();
+    const mode = [audioLevel, audioComp, audioMono].join("/");
+    if (g.levelKey === key && g.levelMode === mode) return;
+    g.levelKey = key;
+    g.levelMode = mode;
+    g.levelAt = 0;
+    g.peakDb = -Infinity;
+    const m = levelMem[key];
+    const valid = m && m.mode === mode && Date.now() - m.t <= 30 * 86400000;
+    g.lvl = valid ? { gain: Number(m.gain) || 0, loud: Number(m.loud) || TCWChatLib.LEVEL_TARGET, hold: 0 } : null;
+    g.level.gain.cancelScheduledValues(ctx.currentTime);
+    g.level.gain.value = g.lvl ? Math.pow(10, g.lvl.gain / 20) : 1;
+  }
+
+  function saveLevel(g) {
+    const { levelKey: key, lvl, levelMode: mode } = g;
     if (!key || !lvl || Date.now() - levelSaved < 15000) return;
     levelSaved = Date.now();
-    levelMem[key] = { gain: Math.round(lvl.gain * 10) / 10, loud: Math.round(lvl.loud * 10) / 10, t: Date.now() };
+    levelMem[key] = { mode, gain: Math.round(lvl.gain * 10) / 10, loud: Math.round(lvl.loud * 10) / 10, t: Date.now() };
     const keys = Object.keys(levelMem);
     if (keys.length > 200) {
       keys.sort((a, b) => levelMem[a].t - levelMem[b].t);
@@ -383,9 +402,10 @@
     const vid = mainVideo();
     const g = vid && graphs.get(vid);
     if (!g) return;
+    resetLevel(g);
     const now = performance.now();
-    const dt = levelAt ? Math.min(0.5, (now - levelAt) / 1000) : 0.05;
-    levelAt = now;
+    const dt = g.levelAt ? Math.min(0.25, (now - g.levelAt) / 1000) : 0.05;
+    g.levelAt = now;
     if (vid.paused || vid.muted || vid.volume <= 0) return; // nothing to measure; keep the current level
     if (!levelBuf || levelBuf.length !== g.meter.fftSize) levelBuf = new Float32Array(g.meter.fftSize);
     g.meter.getFloatTimeDomainData(levelBuf);
@@ -394,9 +414,16 @@
     const rms = Math.sqrt(sum / levelBuf.length);
     // the element's own volume is applied before us; take it back out so your slider still means what it says
     const inDb = rms > 0 ? 20 * Math.log10(rms) - 20 * Math.log10(vid.volume) : -100;
-    g.lvl = TCWChatLib.levelerStep(g.lvl, inDb, dt, S().audioLevel);
+    if (!peakBuf || peakBuf.length !== g.peaks.fftSize) peakBuf = new Float32Array(g.peaks.fftSize);
+    g.peaks.getFloatTimeDomainData(peakBuf);
+    let peak = 0;
+    for (const sample of peakBuf) peak = Math.max(peak, Math.abs(sample));
+    // Reserve headroom for the user's boost. The limiter still catches peaks between measurements.
+    g.peakDb = Math.max(20 * Math.log10(peak), g.peakDb - 12 * dt);
+    const boostedPeak = g.peakDb + 20 * Math.log10(g.boost.gain.value);
+    g.lvl = TCWChatLib.levelerStep(g.lvl, inDb, dt, S().audioLevel, boostedPeak);
     g.level.gain.setTargetAtTime(Math.pow(10, g.lvl.gain / 20), ctx.currentTime, g.lvl.hold === 2 ? 0.005 : 0.04);
-    if (g.lvl.loud >= -50) saveLevel(g.lvl);
+    if (inDb >= -50) saveLevel(g);
   }
   setInterval(levelTick, 50);
 

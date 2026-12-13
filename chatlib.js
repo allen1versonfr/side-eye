@@ -461,10 +461,11 @@
   const LEVEL_GATE = -52;   // quieter than this is treated as silence
 
   // One step: `inDb` is the loudness measured over the last `dt` seconds. Returns the new { gain, loud, hold }.
-  function levelerStep(st, inDb, dt, preset) {
+  function levelerStep(st, inDb, dt, preset, peakDb = -Infinity) {
     const p = LEVEL_PRESETS[preset] || LEVEL_PRESETS.normal;
     st = st || { gain: 0, loud: LEVEL_TARGET, hold: 0 };
     const x = Number.isFinite(inDb) ? Math.max(-100, inDb) : -100;
+    if (x < LEVEL_GATE) return { ...st, hold: Math.max(0, st.hold - dt) };
     // follow loudness up fast and down slowly, so speech pauses don't count as "quiet"
     const tau = x > st.loud ? 0.15 : 0.9;
     const loud = st.loud + (x - st.loud) * (1 - Math.exp(-dt / tau));
@@ -477,7 +478,11 @@
       return { gain, loud: Math.max(loud, x - 3), hold };
     }
     if (loud >= LEVEL_GATE) {
-      const want = Math.max(-p.down, Math.min(p.up, LEVEL_TARGET - loud));
+      const peakCeiling = Math.max(0, -3 - peakDb);
+      const want = Math.max(-p.down, Math.min(p.up, LEVEL_TARGET - loud, peakCeiling));
+      if (Math.abs(want - gain) < 0.4 && gain <= peakCeiling) {
+        return { gain, loud, hold: Math.max(0, hold - dt) };
+      }
       if (want < gain) {
         // far too loud: come down three times as fast
         const rate = loud + gain > LEVEL_TARGET + 8 ? p.downRate * 3 : p.downRate;

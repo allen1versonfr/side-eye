@@ -570,6 +570,21 @@ async function init() {
     msg.className = "hint" + (r.added.length ? " ok" : "");
   });
   $("#filter").addEventListener("input", renderPeople);
+  $("#fixDuplicateColors").addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    const msg = $("#addMsg");
+    button.disabled = true;
+    try {
+      const changed = await send("fixDuplicateColors");
+      msg.className = "hint ok";
+      msg.textContent = changed ? `Reassigned ${changed} duplicate highlight color${changed === 1 ? "" : "s"}.` : "All highlight colors are unique.";
+    } catch (err) {
+      msg.className = "hint";
+      msg.textContent = "Couldn’t update highlight colors.";
+    } finally {
+      button.disabled = false;
+    }
+  });
   $("#activityUser").addEventListener("change", renderActivity);
   $("#clearLog").addEventListener("click", () => send("clearLog"));
   $("#syncNow").addEventListener("click", () => send("syncNow"));

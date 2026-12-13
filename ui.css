@@ -173,6 +173,7 @@ input:focus, select:focus, textarea:focus, button:focus-visible {
 .hint.err { color: #ff6b6b; }
 .list-tools { display: flex; gap: 8px; align-items: center; margin: 10px 0 8px; }
 .list-tools input, .list-tools select { flex: 1; }
+[data-panel="people"] .list-tools input { min-width: 0; }
 .muted { color: var(--muted); font-size: 12px; }
 .list { display: flex; flex-direction: column; gap: 6px; }
 

@@ -304,6 +304,20 @@ test("ttsText makes chat readable aloud", () => {
   assert.ok(long.endsWith("…") && long.length < 45);
 });
 
+test("levelerStep leaves room for downstream boost and holds gain through pauses", () => {
+  let unboosted = null;
+  let boosted = null;
+  for (let i = 0; i < 240; i++) {
+    unboosted = L.levelerStep(unboosted, -32, 0.05, "normal", -17);
+    boosted = L.levelerStep(boosted, -32, 0.05, "normal", -9);
+  }
+  assert.ok(unboosted.gain > 11);
+  assert.ok(boosted.gain > 5 && boosted.gain <= 6);
+  const pause = L.levelerStep(boosted, -80, 0.25, "normal");
+  assert.equal(pause.gain, boosted.gain);
+  assert.equal(pause.loud, boosted.loud);
+});
+
 test("addPin keeps one copy per message, newest first, and remembers you pinned it", () => {
   let r = L.addPin([], { ch: "Chan", login: "Bob", display: "Bob", text: "hello  world", by: "twitch" });
   assert.equal(r.added, true);
