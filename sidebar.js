@@ -2,7 +2,8 @@
 (() => {
   "use strict";
   const C = globalThis.TCWChat;
-  if (!C || !C.isTop) return;
+  if (!C || !C.isTop || C.sidebarPins) return;
+  C.sidebarPins = true;
   const { el } = C;
   const NAV = "#side-nav, [data-a-target='side-nav-bar'], .side-nav";
   const FOLLOWED = ".side-nav-section[aria-label='Followed Channels' i], .side-nav-section:has(.followed-side-nav-header), .side-nav-section:has([class*='followed-side-nav-header']), [data-a-target='followed-side-nav']";
@@ -56,6 +57,10 @@
   }
 
   function refresh() {
+    // Twitch can clone the navigation DOM, and extension reloads can leave an old copy behind.
+    for (const duplicate of document.querySelectorAll(".tcw-sidebar-pins")) {
+      if (duplicate !== group) duplicate.remove();
+    }
     const sidebar = document.querySelector(NAV);
     if (sidebar !== nav) {
       observer.disconnect();
@@ -76,17 +81,19 @@
       const login = channelOf(link);
       const host = link.parentElement;
       const existing = host.querySelector(":scope > .tcw-sidebar-pin");
-      if (existing && (existing.dataset.channel !== login || pinned.has(login))) existing.remove();
-      if (!login || pinned.has(login) || existing?.dataset.channel === login) continue;
+      if (existing && (existing.dataset.channel !== login || pinned.has(login) || !ownedButtons.has(existing))) existing.remove();
+      if (!login || pinned.has(login) || (existing?.isConnected && existing.dataset.channel === login)) continue;
       const label = link.querySelector(".side-nav-card__title")?.textContent.trim() || login;
       const button = pinButton(login, label, false);
       button.dataset.channel = login;
+      ownedButtons.add(button);
       host.classList.add("tcw-sidebar-pin-host");
       host.append(button);
     }
   }
 
   let timer;
+  const ownedButtons = new WeakSet();
   const observer = new MutationObserver(() => {
     if (!timer) timer = setTimeout(() => { timer = null; refresh(); }, 100);
   });

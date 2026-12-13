@@ -517,17 +517,27 @@ html.tw-root--theme-light .tcw-watch.tcw-delay { background: rgba(0, 173, 3, .16
   overflow-wrap: anywhere;
 }
 .tcw-chat-preview:hover,
-.tcw-chat-preview:focus-visible {
+.tcw-chat-preview:focus-within {
   background: var(--color-background-interactable-hover, #8882);
   text-decoration: none;
 }
-.tcw-chat-preview-label { font-size: .85em; opacity: .8; }
+.tcw-chat-preview-label { font-size: .85em; opacity: .8; width: fit-content; }
+.tcw-chat-preview:has(.tcw-chat-preview-frame) { width: 100%; }
+.tcw-chat-preview-frame {
+  width: 100%;
+  height: min(34rem, 55vh);
+  border: 0;
+  border-radius: .3rem;
+  background: transparent;
+}
 .tcw-chat-preview-image {
+  display: block;
   max-width: 100%;
   max-height: 12rem;
   object-fit: contain;
   border-radius: .3rem;
 }
+.tcw-chat-preview-image[hidden] { display: none; }
 .tcw-chat-preview-description {
   display: -webkit-box;
   overflow: hidden;

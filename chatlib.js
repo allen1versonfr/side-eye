@@ -519,7 +519,7 @@
       const href = url.href;
       if (/\.(?:avif|gif|jpe?g|png|webp|bmp)$/i.test(path)) return { href, image: href, label: "Image" };
 
-      let label, endpoint, canonical, image;
+      let label, endpoint, canonical, image, embed;
       if (host === "youtube.com" || host === "youtu.be") {
         const id = host === "youtu.be" ? path.slice(1) : url.searchParams.get("v") || /^\/(?:shorts|live)\/([\w-]+)\/?$/.exec(path)?.[1];
         if (!/^[\w-]{11}$/.test(id ?? "")) continue;
@@ -536,20 +536,55 @@
       } else if (host === "tiktok.com" || host === "vm.tiktok.com" || host === "vt.tiktok.com") {
         if (host === "tiktok.com" && !/^\/(?:@[^/]+\/(?:video|photo)\/\d+|t\/[\w-]+)/.test(path)) continue;
         label = "TikTok post";
-        canonical = url.origin + path;
+        canonical = host === "tiktok.com" ? "https://www.tiktok.com" + path : url.origin + path;
         endpoint = "https://www.tiktok.com/oembed";
+        embed = tiktokEmbed(/^\/@[^/]+\/(?:video|photo)\/(\d+)(?=\/|$)/.exec(path)?.[1]);
+      } else if (host === "instagram.com") {
+        label = "Instagram";
+        const post = /^\/(?:p|reel|reels|tv)\/[\w-]+(?=\/|$)/.exec(path)?.[0];
+        if (post) embed = "https://www.instagram.com" + post.replace(/^\/reels\//, "/reel/") + "/embed/";
+      } else if (host === "reddit.com" || host === "old.reddit.com" || host === "sh.reddit.com" || host === "redd.it") {
+        label = "Reddit";
+        const post = redditPostPath(url);
+        const share = /^\/r\/[\w]+\/s\/[\w]+\/?$/.test(path) ? path : "";
+        if (post || share) {
+          canonical = "https://www.reddit.com" + (post || share);
+          endpoint = "https://www.reddit.com/oembed";
+        }
       } else {
         label = {
-          "instagram.com": "Instagram", "reddit.com": "Reddit", "redd.it": "Reddit",
           "bsky.app": "Bluesky", "threads.net": "Threads", "threads.com": "Threads",
           "facebook.com": "Facebook", "fb.watch": "Facebook", "twitch.tv": "Twitch", "clips.twitch.tv": "Twitch clip"
         }[host];
         if (typeof label !== "string") continue;
       }
       const metadata = endpoint ? endpoint + "?omit_script=true&url=" + encodeURIComponent(canonical) : null;
-      return { href, label, metadata, image };
+      return { href, label, metadata, image, embed };
     }
     return null;
+  }
+
+  function tiktokEmbed(id) {
+    return typeof id === "string" && /^\d{10,24}$/.test(id)
+      ? "https://www.tiktok.com/player/v1/" + id + "?autoplay=0&music_info=0"
+      : null;
+  }
+
+  function redditPostPath(url) {
+    const path = url.pathname;
+    if (url.hostname === "redd.it" || /^\/comments\//.test(path)) {
+      const id = /^(?:\/comments)?\/([a-z0-9]+)\/?$/i.exec(path)?.[1];
+      return id ? "/r/all/comments/" + id + "/" : "";
+    }
+    return /^\/r\/\w+\/comments\/[a-z0-9]+(?:\/[\w-]+){0,2}\/?$/i.test(path) ? path : "";
+  }
+
+  function redditEmbed(html) {
+    if (typeof html !== "string") return null;
+    const url = previewUrl(/\bhref=["']([^"']+)/i.exec(html)?.[1]);
+    if (url?.hostname !== "www.reddit.com") return null;
+    const post = redditPostPath(url);
+    return post ? "https://embed.reddit.com" + post + "?embed=true" : null;
   }
 
   // ---------- reading messages aloud ----------
@@ -695,7 +730,7 @@
     bttvEmote, ffzEmote, ffzSets, mergeEmotes, apply7tvChange, sevenEntitlement,
     splitList, compileTerms, matchTerms, loginSet, msgKey, spamDetector, topEmotes, fmtDuration,
     unmutePlaylist, learnRecord, rankEmotes, LEVEL_PRESETS, LEVEL_TARGET, levelerStep, keepWorking, ttsText, pinKey, addPin, endPin,
-    chatLinkPreview, previewUrl
+    chatLinkPreview, previewUrl, tiktokEmbed, redditEmbed
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = API;

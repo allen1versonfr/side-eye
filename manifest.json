@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Twitch Chat Watcher",
-  "version": "3.13.0",
+  "version": "3.13.1",
   "description": "Watchlist alerts, 7TV emotes, emote menu, highlights, filters, deleted-message recovery, moderation tools, VOD unmute and auto-claim for Twitch chat.",
   "icons": {
     "48": "icons/icon-48.png",
@@ -23,6 +23,7 @@
     "*://*.live-video.net/*",
     "https://www.youtube.com/*",
     "https://www.tiktok.com/*",
+    "https://www.reddit.com/*",
     "https://publish.x.com/*"
   ],
   "browser_specific_settings": {

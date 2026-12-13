@@ -16,7 +16,15 @@ test("chat previews use the actual image and restrict metadata requests to suppo
   const post = L.chatLinkPreview("https://twitter.com/TwitterDev/status/560070183650213889/photo/1");
   assert.equal(new URL(post.metadata).origin, "https://publish.x.com");
   assert.equal(new URL(post.metadata).searchParams.get("url"), "https://x.com/TwitterDev/status/560070183650213889");
-  assert.equal(L.chatLinkPreview("https://www.instagram.com/p/example/").metadata, null);
+  assert.equal(L.chatLinkPreview("https://www.instagram.com/reels/example/?igsh=tracking").embed, "https://www.instagram.com/reel/example/embed/");
+  const tiktok = L.chatLinkPreview("https://www.tiktok.com/@scout2015/video/6718335390845095173?foo=bar");
+  assert.equal(tiktok.embed, "https://www.tiktok.com/player/v1/6718335390845095173?autoplay=0&music_info=0");
+  assert.equal(L.tiktokEmbed("1234/evil"), null);
+  const reddit = L.chatLinkPreview("https://redd.it/135shj5");
+  assert.equal(new URL(reddit.metadata).searchParams.get("url"), "https://www.reddit.com/r/all/comments/135shj5/");
+  assert.equal(L.redditEmbed('<a href="https://www.reddit.com/r/reddit/comments/135shj5/example/">Post</a>'),
+    "https://embed.reddit.com/r/reddit/comments/135shj5/example/?embed=true");
+  assert.equal(L.redditEmbed('<a href="https://www.reddit.com.example.org/r/reddit/comments/135shj5/">Post</a>'), null);
 });
 
 test("parseIrc reads tags, prefix, command and trailing text", () => {
