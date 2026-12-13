@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.13.2
+
+- **Discord image attachments in Twitch chat.** Shared Discord CDN and media-proxy images display inline,
+  including signed links and links that specify an image format in the query string.
+
 ## 3.13.1
 
 - **Inline Instagram, TikTok, and Reddit previews.** Embeddable posts open below their message in normal Twitch chat.

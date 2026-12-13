@@ -27,6 +27,19 @@ test("chat previews use the actual image and restrict metadata requests to suppo
   assert.equal(L.redditEmbed('<a href="https://www.reddit.com.example.org/r/reddit/comments/135shj5/">Post</a>'), null);
 });
 
+test("Discord image previews preserve signed CDN and media-proxy links", () => {
+  const signed = "https://cdn.discordapp.com/attachments/123/456/clipboard.png?ex=abcd&is=1234&hm=fedc";
+  const proxy = "https://media.discordapp.net/attachments/123/456/clipboard?ex=abcd&is=1234&hm=fedc&format=webp&width=800";
+  for (const link of [signed, proxy]) {
+    const preview = L.chatLinkPreview(link);
+    assert.equal(preview.label, "Discord image");
+    assert.equal(preview.href, link);
+    assert.equal(preview.image, link);
+  }
+  assert.equal(L.chatLinkPreview("https://cdn.discordapp.com/attachments/123/456/video.mp4"), null);
+  assert.equal(L.chatLinkPreview("https://discord.com/channels/123/456/789"), null);
+});
+
 test("parseIrc reads tags, prefix, command and trailing text", () => {
   const m = L.parseIrc("@badge-info=;badges=moderator/1,subscriber/12;display-name=Some\\sOne;id=abc;first-msg=1 :someone!someone@someone.tmi.twitch.tv PRIVMSG #chan :hello there: friend\r\n");
   assert.equal(m.command, "PRIVMSG");

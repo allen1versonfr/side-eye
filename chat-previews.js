@@ -69,7 +69,10 @@
       observer.unobserve(card);
       waiting.delete(card);
       if (!card.isConnected || !line || line.matches(".tcw-del") || line.querySelector(deleted)) continue;
-      if (preview.image) showImage(card, preview.image, preview.label === "Image" ? "Image shared in chat" : "");
+      if (preview.image) {
+        const alt = preview.label === "Image" || preview.label === "Discord image" ? "Image shared in chat" : "";
+        showImage(card, preview.image, alt);
+      }
       if (preview.embed) showEmbed(card, preview.embed, preview.label);
       if (preview.metadata) enrich(card, preview);
     }
