@@ -522,6 +522,15 @@ html.tw-root--theme-light .tcw-watch.tcw-delay { background: rgba(0, 173, 3, .16
   text-decoration: none;
 }
 .tcw-chat-preview-label { font-size: .85em; opacity: .8; width: fit-content; }
+.tcw-chat-preview-play {
+  width: fit-content;
+  padding: .35rem .65rem;
+  border: 1px solid var(--color-border-base, #777);
+  border-radius: .3rem;
+  color: inherit;
+  background: var(--color-background-interactable-hover, #8882);
+  cursor: pointer;
+}
 .tcw-chat-preview:has(.tcw-chat-preview-frame) { width: 100%; }
 .tcw-chat-preview-frame {
   width: 100%;

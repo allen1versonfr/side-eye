@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.13.3
+
+- **Fixed TikTok slides playing audio on their own.** TikTok previews in chat load the player only after you click
+  **Load TikTok player**.
+
 ## 3.13.2
 
 - **Discord image attachments in Twitch chat.** Shared Discord CDN and media-proxy images display inline,
