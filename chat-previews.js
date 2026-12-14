@@ -19,12 +19,25 @@
   }
 
   function showEmbed(card, src, label) {
-    if (!src || card.querySelector("iframe")) return;
-    card.append(el("iframe", {
-      class: "tcw-chat-preview-frame",
-      src, title: label + " preview", referrerpolicy: "no-referrer",
+    if (!src || card.querySelector("iframe, .tcw-chat-preview-play")) return;
+    const frame = () => el("iframe", {
+      class: "tcw-chat-preview-frame", src, title: label + " preview", referrerpolicy: "no-referrer",
       sandbox: "allow-scripts allow-same-origin", allow: "autoplay 'none'"
-    }));
+    });
+    if (label === "TikTok post") {
+      // TikTok slides can start their soundtrack even with autoplay disabled.
+      const play = el("button", {
+        type: "button", class: "tcw-chat-preview-play"
+      }, "Load TikTok player");
+      play.addEventListener("click", () => {
+        const player = frame();
+        play.replaceWith(player);
+        player.focus();
+      }, { once: true });
+      card.append(play);
+    } else {
+      card.append(frame());
+    }
   }
 
   function fetchMetadata(url) {
