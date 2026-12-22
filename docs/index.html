@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Side Eye: a Firefox add-on for Twitch chat</title>
+<meta name="description" content="Pick the people you care about in Twitch chat. When one of them talks, Side Eye highlights the message and plays a sound. Also brings back deleted messages, adds 7TV, BTTV and FFZ emotes, and evens out the volume.">
+<meta name="theme-color" content="#f58a2c">
+<link rel="canonical" href="https://allen1versonfr.github.io/side-eye/">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Side Eye: a Firefox add-on for Twitch chat">
+<meta property="og:description" content="Highlights and a sound when the people you care about talk. Free, for Firefox.">
+<meta property="og:url" content="https://allen1versonfr.github.io/side-eye/">
+<meta property="og:image" content="https://allen1versonfr.github.io/side-eye/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="hero band">
+  <nav aria-label="Main">
+    <a class="brand" href="#main">Side Eye</a>
+    <a href="#deleted">Deleted messages</a>
+    <a href="#emotes">Emotes</a>
+    <a href="#sound">Sound</a>
+    <a href="#privacy">Privacy</a>
+    <a href="https://github.com/allen1versonfr/side-eye">GitHub</a>
+  </nav>
+
+  <div class="stage" id="main">
+    <div class="pitch">
+      <h1>Never miss your people in Twitch chat</h1>
+      <p class="lead">Pick who you care about. When one of them talks, Side Eye highlights the message and plays a sound.</p>
+      <p><a class="btn" data-install href="https://github.com/allen1versonfr/side-eye/releases/latest">Add to Firefox</a></p>
+      <p class="note" data-note>Free. Needs Firefox 140 or newer on a computer.</p>
+    </div>
+
+    <div class="demo">
+      <svg class="cat" viewBox="0 0 128 128" aria-hidden="true">
+        <path d="M16 6 Q18 4 21 6 L46 22 H82 L107 6 Q110 4 112 6 Q114 8 114 12 L118 52 V74 A28 28 0 0 1 90 102 H62 L34 124 V102 A28 28 0 0 1 10 74 V52 Z" fill="#fff"/>
+        <path d="M16 6 Q18 4 21 6 L46 22 H82 L107 6 Q110 4 112 6 Q114 8 114 12 L118 52 V60 Q100 76 90 72 C78 68 74 62 64 62 C54 62 50 68 38 72 Q24 74 10 58 V52 Z" fill="#c9601a"/>
+        <path d="M22 18 L36 27 L21 40 Z M106 18 L92 27 L107 40 Z" fill="#ffc9a3"/>
+        <path d="M58 22 H70 L64 40 Z" fill="#7a3510"/>
+        <path d="M56 72 H72 L64 81 Z" fill="#e8607a"/>
+        <path d="M50 87 Q58 93 64 86 Q70 93 78 87" fill="none" stroke="#3a1d10" stroke-width="4" stroke-linecap="round"/>
+        <clipPath id="eyes"><circle cx="38" cy="54" r="19"/><circle cx="90" cy="54" r="19"/></clipPath>
+        <g clip-path="url(#eyes)">
+          <path d="M18 34h92v40H18z" fill="#fff"/>
+          <g class="pupils" fill="#1c1210"><circle cx="46" cy="57" r="11"/><circle cx="98" cy="57" r="11"/></g>
+        </g>
+        <path d="M18 47 A21 21 0 0 1 58 47 Z M70 47 A21 21 0 0 1 110 47 Z" fill="#7a3510"/>
+        <path d="M18 47 H58 M70 47 H110" stroke="#3a1d10" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+      <div class="chat" role="group" aria-label="Example chat. Pick a name to watch that person.">
+        <p class="row"><button type="button" data-who="Vexa" style="--n:#bf94ff">Vexa</button><span>just got here, what did I miss</span></p>
+        <p class="row"><button type="button" data-who="tomtom" style="--n:#ff7a4d">tomtom</button><span>that last round was insane</span></p>
+        <p class="row"><button type="button" data-who="gloomy" style="--n:#6fc3c0">gloomy</button><span>anyone else lagging?</span></p>
+        <p class="row"><button type="button" data-who="zorb" style="--n:#a5d93c">zorb</button><span>nope, all good here</span></p>
+        <p class="row"><button type="button" data-who="Vexa" style="--n:#bf94ff">Vexa</button><span>ok I'm rewinding</span></p>
+        <p class="row"><button type="button" data-who="mossy_kid" style="--n:#5aa9ff">mossy_kid</button><span>first time catching a stream live!</span></p>
+        <p class="row"><button type="button" data-who="gloomy" style="--n:#6fc3c0">gloomy</button><span>welcome mossy</span></p>
+        <p class="tell" aria-live="polite" data-tell>Click a name to watch them.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="deleted band" id="deleted">
+    <h2>See what the mods deleted</h2>
+    <div class="versus">
+      <figure>
+        <figcaption>Normal Twitch chat</figcaption>
+        <div class="line"><b style="color:#a5d93c">zorb</b> <i>&lt;message deleted&gt;</i></div>
+      </figure>
+      <figure class="ours">
+        <figcaption>With Side Eye</figcaption>
+        <div class="line"><b style="color:#a5d93c">zorb</b> ok but the boss dies in the next episode <em>Deleted</em></div>
+        <div class="line"><b>zorb</b> has been timed out for 10m</div>
+      </figure>
+    </div>
+    <p class="fine">It can only bring back messages sent while you had the channel open. You can also hide deleted messages completely.</p>
+  </section>
+
+  <section class="emotes band" id="emotes">
+    <div>
+      <h2>All your emotes, one add-on</h2>
+      <p>7TV, BTTV and FFZ emotes show up in chat without installing those three separately.</p>
+      <ul>
+        <li><b>Emote bar.</b> The ones you use most sit above the chat box. Click to add, Shift+click to send.</li>
+        <li><b>Join the spam.</b> When chat spams an emote, a button pops up so you can send it too. Nothing sends without your click.</li>
+        <li><b>Type less.</b> Type <kbd>;kek</kbd> to see matching emotes, or press <kbd>Tab</kbd> to finish a name.</li>
+      </ul>
+    </div>
+    <img src="emote-menu.png" width="700" height="900" loading="lazy" alt="The emote menu: a search box, your favorites, and the emotes popular in this chat">
+  </section>
+
+  <section class="sound band" id="sound">
+    <h2>No more jumping for the volume</h2>
+    <img src="audio-panel.png" width="760" height="640" loading="lazy" alt="The audio menu in the Twitch player, with stable volume, compressor, boost and mono">
+    <dl>
+      <div><dt>Stable volume</dt><dd>Turns loud moments down and brings quiet ones up.</dd></div>
+      <div><dt>Boost</dt><dd>Up to 400% for streamers with a quiet mic.</dd></div>
+      <div><dt>Remembers each channel</dt><dd>Your volume comes back when you do.</dd></div>
+      <div><dt>Catch up to live</dt><dd>See how far behind you are, then catch up at 1.1x speed without skipping anything.</dd></div>
+    </dl>
+  </section>
+
+  <section class="more band" id="more">
+    <h2>Also in there</h2>
+    <dl>
+      <div><dt>Pin history</dt><dd>Pinned messages are saved, even after they're unpinned.</dd></div>
+      <div><dt>Watch time</dt><dd>How long you've watched each streamer.</dd></div>
+      <div><dt>Profile cards</dt><dd>Click a name to see what they've said lately.</dd></div>
+      <div><dt>Word alerts</dt><dd>Get a sound when chat says a word you picked, like "giveaway".</dd></div>
+      <div><dt>Auto-claim</dt><dd>Clicks the channel points chest, Drops and Moments for you.</dd></div>
+      <div><dt>Read aloud</dt><dd>Reads highlighted messages out when you're in another window.</dd></div>
+      <div><dt>Mod tools</dt><dd>Quick timeout and ban buttons, plus a log of what happened.</dd></div>
+      <div><dt>Name paints</dt><dd>Give your name a color, gradient or glow. For now, only you see it.</dd></div>
+    </dl>
+    <p>Don't want something? Turn it off in Settings. <a href="https://github.com/allen1versonfr/side-eye#features">See the full feature list</a></p>
+  </section>
+
+  <section class="privacy band" id="privacy">
+    <h2>Your chat stays on your computer</h2>
+    <div>
+      <p>The messages you see, your watch time, pins and history are never sent anywhere.</p>
+      <p>Side Eye does go online for a few things:</p>
+      <ul>
+        <li><b>Emotes</b> come from 7TV, BTTV and FFZ, which are told which channel you have open.</li>
+        <li><b>Deleted messages</b> need a second, logged-out connection to Twitch chat.</li>
+        <li><b>Image previews</b> load from the site hosting the picture, so that site sees your IP address.</li>
+        <li><b>Firefox Sync</b> carries your watchlist and settings to your other computers, if you use it.</li>
+      </ul>
+      <p>You can turn each of these off. <a href="https://github.com/allen1versonfr/side-eye#privacy">Read the full privacy notes</a></p>
+    </div>
+  </section>
+
+  <section class="install band" id="install">
+    <h2>Ready to give chat the side eye?</h2>
+    <p><a class="btn" data-install href="https://github.com/allen1versonfr/side-eye/releases/latest">Add to Firefox</a></p>
+    <p data-note>Free. Needs Firefox 140 or newer on a computer.</p>
+    <p>Firefox will ask before it installs anything. Choose <b>Add</b>, then open a Twitch channel. It updates itself after that.</p>
+  </section>
+</main>
+
+<footer class="band">
+  <p>Side Eye used to be called Twitch Chat Watcher. It isn't made by or connected to Twitch.</p>
+  <p><a href="https://github.com/allen1versonfr/side-eye/blob/main/CHANGELOG.md">What's new</a> <a href="https://github.com/allen1versonfr/side-eye/issues">Report a problem</a> <a href="https://github.com/allen1versonfr/side-eye">Source code</a></p>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>
