@@ -104,6 +104,8 @@ Everything here can be turned on or off in **Settings** (search for it, or open 
   saying what changed. FFZ has no live feed, so FFZ changes show within 10 minutes.
 - **Emote menu** (☺ next to Twitch's chat settings button): your favorites, recently used, your most used,
   popular in this chat, and the channel's and global 7TV emotes, with search. Click to add one to your message.
+- **Emote bar**: a row above the chat box with the emotes you use most, this channel's first. Click one to add it to your
+  message, Shift+click to send it on its own (or swap the two in Settings → Emotes). Emotes that don't work in the channel are left out.
 - **Favorites**: right-click any emote in chat (Favorite emote) or in the menu.
 - **Usage tracking**: the emotes you send are counted (only yours, only on this computer). Your top emotes show in the menu and in Settings → Emotes.
 - **`;` suggestions**: type `;kek` to see matching emotes (just `;` lists your most used); ↑/↓ to pick, Tab or Enter to insert.

@@ -248,6 +248,19 @@ html.tcw-bulk .chat-line__message { cursor: copy; }
 html.tw-root--theme-light .tcw-tb-btn { color: #0e0e10; }
 .tcw-tb-btn:hover { background: rgba(127, 127, 127, .2); }
 
+/* emote bar: one row, extra emotes scroll sideways */
+.tcw-bar {
+  display: flex; gap: 2px; box-sizing: border-box; flex: none; width: 100%; padding: 2px 0 4px;
+  overflow-x: auto; scrollbar-width: none;
+}
+.tcw-bar-item {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 30px; height: 30px;
+  padding: 2px 3px; margin: 0; border: none; border-radius: 4px; background: none; cursor: pointer;
+}
+.tcw-bar-item:hover { background: rgba(127, 127, 127, .2); }
+.tcw-bar-item:focus-visible { outline: 2px solid #9147ff; outline-offset: -2px; }
+.tcw-bar-item img { height: 24px; width: auto; max-width: 64px; }
+
 /* emote menu */
 .tcw-em { display: flex; flex-direction: column; overflow: hidden; }
 .tcw-em-list { max-height: 400px; }

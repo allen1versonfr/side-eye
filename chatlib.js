@@ -446,6 +446,29 @@
     return out;
   }
 
+  // Emotes for the bar above the chat box: yours for this channel first, then favorites, then `filler`.
+  // `usable(name, p)` returns the emote to show ({ name, src, p }) or null when it wouldn't work in this channel.
+  // Chat's own popularity isn't scored, so buttons don't jump around while chat is busy.
+  function barEmotes({ favs = [], filler = [], usable, limit = 12, ...ctx }) {
+    const stats = ctx.stats || {};
+    const here = (ctx.learn && ctx.learn.ch && ctx.learn.ch[String(ctx.channel || "").toLowerCase()]) || {};
+    const out = new Map();
+    const add = (name, p) => {
+      if (!name || out.has(name)) return;
+      const e = usable(name, p);
+      if (e && !(ctx.emoteOnly && e.p !== "twitch")) out.set(name, e);
+    };
+    for (const n of new Set([...Object.keys(stats), ...Object.keys(here)])) add(n, (stats[n] || {}).p);
+    for (const f of favs) add(f.name, f.p);
+    const ranked = rankEmotes([...out.values()], "", { ...ctx, popular: null, favs: new Set(favs.map((f) => f.name)) })
+      .slice(0, limit).map((r) => ({ ...r.e, tag: r.why }));
+    if (ranked.length >= limit) return ranked;
+    out.clear();
+    for (const f of filler) add(f.name, f.p);
+    for (const r of ranked) out.delete(r.name);
+    return [...ranked, ...out.values()].slice(0, limit);
+  }
+
   // ---------- stable volume (auto-leveling) ----------
   // Keeps the stream near one loudness so quiet talk and loud moments don't need the volume slider.
   // Loud jumps are pulled down within a fraction of a second; quiet parts are raised slowly and only after a
@@ -737,7 +760,7 @@
     parseIrc, parseBadges, ircEvent, unescapeTag, sevenTvEmote, sevenTvSet,
     bttvEmote, ffzEmote, ffzSets, mergeEmotes, apply7tvChange, sevenEntitlement,
     splitList, compileTerms, matchTerms, loginSet, msgKey, spamDetector, topEmotes, fmtDuration,
-    unmutePlaylist, learnRecord, rankEmotes, LEVEL_PRESETS, LEVEL_TARGET, levelerStep, keepWorking, ttsText, pinKey, addPin, endPin,
+    unmutePlaylist, learnRecord, barEmotes, rankEmotes, LEVEL_PRESETS, LEVEL_TARGET, levelerStep, keepWorking, ttsText, pinKey, addPin, endPin,
     chatLinkPreview, previewUrl, tiktokEmbed, redditEmbed
   };
 

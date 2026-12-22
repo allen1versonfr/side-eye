@@ -423,3 +423,21 @@ test("keepWorking keeps a provider's emotes when its refresh fails", () => {
   // a real change (no failure) still goes through
   assert.deepEqual(L.keepWorking(prev, { ...fresh, seven: [{ n: "OMEGALUL" }], failed: {} }).seven, [{ n: "OMEGALUL" }]);
 });
+
+test("barEmotes shows your usable emotes for the channel, then favorites, then filler", () => {
+  const now = 1e12;
+  const stats = {
+    Kappa: { n: 3, last: now, p: "twitch" },
+    KEKW: { n: 50, last: now, p: "7tv" },
+    elsewhere: { n: 99, last: now, p: "7tv" } // another channel's emote
+  };
+  const learn = L.learnRecord({}, { channel: "chan", used: ["Kappa", "Kappa", "Kappa", "Kappa", "Kappa", "Kappa", "Kappa"] }, now);
+  const usable = (name, p) => (name === "elsewhere" ? null : { name, p });
+  const opts = { stats, learn, now, usable, channel: "chan", favs: [{ name: "Fav", p: "bttv" }], filler: [{ name: "KEKW", p: "7tv" }, { name: "catJAM", p: "7tv" }] };
+  const names = (o) => L.barEmotes({ ...opts, ...o }).map((e) => e.name);
+  assert.deepEqual(names({}), ["Kappa", "KEKW", "Fav", "catJAM"]);
+  assert.deepEqual(names({ channel: "other" })[0], "KEKW");
+  assert.deepEqual(names({ limit: 2 }), ["Kappa", "KEKW"]);
+  assert.deepEqual(names({ emoteOnly: true }), ["Kappa"]);
+  assert.deepEqual(L.barEmotes({ usable }), []);
+});
