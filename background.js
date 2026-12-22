@@ -10,7 +10,7 @@ let audioCtx = null;
 let queue = Promise.resolve();
 function serial(fn) {
   const run = queue.then(fn);
-  queue = run.catch((err) => console.error("[Chat Watcher]", err));
+  queue = run.catch((err) => console.error("[Side Eye]", err));
   return run;
 }
 
@@ -242,7 +242,7 @@ async function setSettings(patch) {
 }
 
 async function importData(data) {
-  if (!data || typeof data !== "object" || !Array.isArray(data.users)) throw new Error("Not a Chat Watcher backup file.");
+  if (!data || typeof data !== "object" || !Array.isArray(data.users)) throw new Error("Not a Side Eye backup file.");
   const { log, settings: current } = await load();
   const seen = new Set();
   const users = [];
@@ -328,7 +328,7 @@ function notify(title, message, target) {
       title,
       message: message || " "
     })
-    .catch((e) => console.warn("[Chat Watcher] notification failed", e));
+    .catch((e) => console.warn("[Side Eye] notification failed", e));
 }
 
 function setBadge() {
@@ -883,7 +883,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
     case "test":
       return serial(async () => {
         const { settings } = await load();
-        if (settings.notifications) notify("Chat Watcher test", "This is what an alert looks like.", null);
+        if (settings.notifications) notify("Side Eye test", "This is what an alert looks like.", null);
         return { notifications: settings.notifications };
       });
     case "status":

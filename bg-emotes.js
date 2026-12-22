@@ -64,7 +64,7 @@ async function fetchChannel(channel, want) {
   }
   if (want.ffz) jobs.push(tag("ffz", getJson("https://api.frankerfacez.com/v1/room/id/" + rec.room).then((d) => { rec.ffz = L.ffzSets(d); })));
   const results = await Promise.allSettled(jobs);
-  for (const r of results) if (r.status === "rejected") console.warn("[Chat Watcher] emote lookup failed for", channel, r.reason);
+  for (const r of results) if (r.status === "rejected") console.warn("[Side Eye] emote lookup failed for", channel, r.reason);
   return rec;
 }
 

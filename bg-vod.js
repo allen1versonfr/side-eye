@@ -23,7 +23,7 @@ browser.storage.onChanged.addListener((ch, area) => {
 });
 
 function vodLog(...a) {
-  if (vodSettings.debug) console.log("[Chat Watcher] VOD unmute:", ...a);
+  if (vodSettings.debug) console.log("[Side Eye] VOD unmute:", ...a);
 }
 
 const noQuery = (u) => u.split(/[?#]/)[0];
@@ -71,7 +71,7 @@ browser.webRequest.onBeforeRequest.addListener((d) => {
         }
       }
     } catch (e) {
-      console.warn("[Chat Watcher] VOD unmute failed, playing muted", e);
+      console.warn("[Side Eye] VOD unmute failed, playing muted", e);
     }
     try {
       filter.write(out);

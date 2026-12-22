@@ -246,7 +246,7 @@
     const bar = want && C.input ? C.input.toolbar() : null;
     if (!bar) { if (old && !want) old.remove(); return; }
     if (old && bar.contains(old)) return;
-    const b = el("button", { id: "tcw-pins-btn", class: "tcw-tb-btn", title: "Pinned messages in this channel (Chat Watcher)", "aria-label": "Pinned messages in this channel" }, "📌");
+    const b = el("button", { id: "tcw-pins-btn", class: "tcw-tb-btn", title: "Pinned messages in this channel (Side Eye)", "aria-label": "Pinned messages in this channel" }, "📌");
     b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); if (pop) closePop(); else openPop(); });
     bar.prepend(b);
   }
@@ -289,7 +289,7 @@
       el("div", { class: "tcw-pin-title" }, el("b", {}, `Pinned in #${ch || "this chat"}`),
         el("button", { class: "tcw-btn tcw-icon", "aria-label": "Close", onclick: closePop }, "✕")),
       el("div", { class: "tcw-pin-list" }, ...rows),
-      el("div", { class: "tcw-pin-foot" }, "All channels: the Pins tab in the Chat Watcher toolbar button"));
+      el("div", { class: "tcw-pin-foot" }, "All channels: the Pins tab in the Side Eye toolbar button"));
     document.body.append(pop);
     const a = C.input.popupAnchor();
     const w = Math.min(340, window.innerWidth - 16);
