@@ -123,6 +123,8 @@ Everything here can be turned on or off in **Settings** (search for it, or open 
 - **Bypass duplicate message check** (like 7TV): send the same message twice within 30 seconds; every other repeat gets an
   invisible character so Twitch accepts it. Skipped in emote-only chat, where Twitch would reject it (moderators and the
   broadcaster are exempt from emote-only, so it keeps working for them).
+- **Image preview before sending**: put an image link in the chat box and the picture shows above it. If the link is broken,
+  it says so. (Only links ending in an image type like `.png` or `.gif`, and Discord images.)
 - **Message history**: ↑/↓ in an empty chat box brings back the messages you sent in this tab.
 
 **Highlights, filters and appearance**
@@ -218,6 +220,8 @@ The add-on reads chat on twitch.tv pages and keeps everything in your browser. T
 - **Connect to chat directly** (Settings → Chat, on by default): a logged-out, read-only connection to Twitch's chat server (`irc-ws.chat.twitch.tv`) joins the channels you have open. It never signs in and never sends messages.
 - **7TV, BTTV and FFZ emotes** (Settings → Emotes, each on by default and each can be turned off): the channel's Twitch user ID is looked up from Twitch and sent to 7TV (`7tv.io`), BetterTTV (`api.betterttv.net`) and FrankerFaceZ (`api.frankerfacez.com`) to get its emote lists. Emote images load from their servers.
 - **Live emote updates and personal emotes** (on by default): the add-on keeps a connection to 7TV's event service (`events.7tv.io`) and BetterTTV's (`sockets.betterttv.net`) for the channels you have open, telling them only which channel it's watching. Nothing about you is sent.
+- **Image and link previews**: pictures and embeds load from the site they're on, so that site sees your IP address, as if you'd opened the link. This includes
+  an image link you've typed or pasted but not sent yet (Settings → Chat → Preview images before sending turns that part off).
 
 Chat messages, your activity history, your pinned messages, your watch time, your emote usage and the moderation log are never sent anywhere.
 Read aloud uses the voices installed on your computer through Firefox.

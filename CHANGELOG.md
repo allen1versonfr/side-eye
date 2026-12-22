@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.16.0
+
+- **See images before you send them.** Put an image link in the chat box and the picture shows above it. If the link is broken,
+  it says so. ✕ hides the preview and keeps the link. Turn it off in **Settings → Chat → Preview images before sending**.
+
 ## 3.15.0
 
 - **Catch-up prompt.** When you fall 8 seconds or more behind the streamer, a small prompt under the delay offers to catch up.

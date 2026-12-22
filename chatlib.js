@@ -609,6 +609,12 @@
     return null;
   }
 
+  // The picture a message you're still typing would show once sent, or null.
+  function draftImage(text) {
+    const preview = chatLinkPreview(String(text || ""));
+    return preview && preview.image === preview.href ? preview : null;
+  }
+
   function tiktokEmbed(id) {
     return typeof id === "string" && /^\d{10,24}$/.test(id)
       ? "https://www.tiktok.com/player/v1/" + id + "?autoplay=0&music_info=0"
@@ -775,7 +781,7 @@
     bttvEmote, ffzEmote, ffzSets, mergeEmotes, apply7tvChange, sevenEntitlement,
     splitList, compileTerms, matchTerms, loginSet, msgKey, spamDetector, topEmotes, fmtDuration,
     unmutePlaylist, learnRecord, barEmotes, CATCHUP, catchUpPlan, rankEmotes, LEVEL_PRESETS, LEVEL_TARGET, levelerStep, keepWorking, ttsText, pinKey, addPin, endPin,
-    chatLinkPreview, previewUrl, tiktokEmbed, redditEmbed
+    chatLinkPreview, draftImage, previewUrl, tiktokEmbed, redditEmbed
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = API;
