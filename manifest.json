@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Side Eye",
-  "version": "3.17.0",
+  "version": "3.17.1",
   "description": "Watchlist alerts, 7TV emotes, emote menu, highlights, filters, deleted-message recovery, moderation tools, VOD unmute and auto-claim for Twitch chat.",
   "icons": {
     "48": "icons/icon-48.png",
@@ -30,7 +30,7 @@
     "gecko": {
       "id": "twitch-chat-watcher@local",
       "strict_min_version": "140.0",
-      "update_url": "https://github.com/allen1versonfr/twitchchatwater-FF-extension/releases/latest/download/updates.json",
+      "update_url": "https://github.com/allen1versonfr/side-eye/releases/latest/download/updates.json",
       "data_collection_permissions": {
         "required": [
           "none"
