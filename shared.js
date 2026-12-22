@@ -59,6 +59,7 @@ var TCW = (() => {
     spamMin: 6,                // messages with the same emote within 10 s ...
     spamUsers: 4,              // ... from at least this many people
     spamOpacity: 100,          // % opacity of the emote-spam popup (10 = almost clear, 100 = solid)
+    draftPreview: true,        // show the picture above the chat box when your message has an image link
     inputHistory: true,        // Up/Down in an empty chat box recalls what you sent
     dupBypass: true,           // let you send the same message twice in 30 s (adds an invisible character, like 7TV)
     hlWords: "",               // highlight messages containing these words (one per line, /regex/ allowed)
