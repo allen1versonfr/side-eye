@@ -469,6 +469,20 @@
     return [...ranked, ...out.values()].slice(0, limit);
   }
 
+  // ---------- catching up to live ----------
+  // Playing faster can only use up video that's already buffered, so some is always kept to avoid stalling.
+
+  const CATCHUP = { rate: 1.1, keep: 2.5, goal: 3, minGain: 1.5 };
+
+  // d: { latency, buffer } in seconds (null = unknown); at: delay from which to offer it.
+  // Returns { delay, gain, offer, done }: gain = seconds that can be won, done = nothing (more) to win.
+  function catchUpPlan(d, at) {
+    const buffer = d && d.buffer != null ? d.buffer : 0;
+    const delay = d && d.latency != null ? d.latency : buffer;
+    const gain = Math.max(0, Math.min(buffer - CATCHUP.keep, delay - CATCHUP.goal));
+    return { delay, gain, offer: delay >= at && gain >= CATCHUP.minGain, done: gain <= 0 };
+  }
+
   // ---------- stable volume (auto-leveling) ----------
   // Keeps the stream near one loudness so quiet talk and loud moments don't need the volume slider.
   // Loud jumps are pulled down within a fraction of a second; quiet parts are raised slowly and only after a
@@ -760,7 +774,7 @@
     parseIrc, parseBadges, ircEvent, unescapeTag, sevenTvEmote, sevenTvSet,
     bttvEmote, ffzEmote, ffzSets, mergeEmotes, apply7tvChange, sevenEntitlement,
     splitList, compileTerms, matchTerms, loginSet, msgKey, spamDetector, topEmotes, fmtDuration,
-    unmutePlaylist, learnRecord, barEmotes, rankEmotes, LEVEL_PRESETS, LEVEL_TARGET, levelerStep, keepWorking, ttsText, pinKey, addPin, endPin,
+    unmutePlaylist, learnRecord, barEmotes, CATCHUP, catchUpPlan, rankEmotes, LEVEL_PRESETS, LEVEL_TARGET, levelerStep, keepWorking, ttsText, pinKey, addPin, endPin,
     chatLinkPreview, previewUrl, tiktokEmbed, redditEmbed
   };
 
