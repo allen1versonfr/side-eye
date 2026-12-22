@@ -30,6 +30,8 @@ var TCW = (() => {
     watchBadge: true,          // show it next to the live viewer count
     watchVisibleOnly: false,   // only count while the Twitch tab is visible
     delayBadge: true,          // stream delay next to the viewer count (click to catch up)
+    catchupPrompt: true,       // offer to catch up (slightly faster playback) when you fall behind live
+    catchupAt: 8,              // ... once the delay reaches this many seconds
     audioLevel: "off",         // off | gentle | normal | strong  (stable volume: evens out loud and quiet parts)
     audioComp: "off",          // off | light | medium | strong  (audio compressor)
     audioBoost: 100,           // % volume, up to 400

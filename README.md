@@ -72,6 +72,8 @@ In **Settings → Player & audio**, and from the 🎚 button in the player contr
   Gentle (±6 dB), Normal (±12 dB) or Strong (±18 dB); the 🎚 menu shows how much it's adjusting right now.
 - **Stream delay** (⏳) in the player's control bar and next to the viewer count and your watch time: how far behind the
   streamer you are, from Twitch's own player (or its Video Stats, or the buffer size if neither says). Green under 4 s, yellow under 8 s, red above. Click it to jump closer to live.
+- **Catch-up prompt**: when you fall behind (8 seconds by default), a small prompt under the delay offers to catch up. Accept and the
+  stream plays slightly faster (1.1×) until you're close to live, instead of jumping. Nothing speeds up without your click.
 - **Audio compressor**, a reworked version of 7TV's: three presets (light, medium like 7TV, strong "night mode") with matching
   makeup gain, plus a limiter so nothing clips, and a live meter of how much it's compressing.
 - **Volume boost** up to 400% for quiet streams, and **mono**.

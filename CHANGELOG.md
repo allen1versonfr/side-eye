@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.15.0
+
+- **Catch-up prompt.** When you fall 8 seconds or more behind the streamer, a small prompt under the delay offers to catch up.
+  Accept and the stream plays slightly faster (1.1×) until you're close to live, so you don't miss anything. ✕ hides it for that
+  stream. Change the seconds or turn it off in **Settings → Player & audio → Offer to catch up**.
+
 ## 3.14.0
 
 - **Emote bar.** A row above the chat box with the emotes you use most, this channel's first. Click one to add it to your

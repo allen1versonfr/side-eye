@@ -1,4 +1,4 @@
-/* Player tools: stream delay next to the watch time, stable volume (automatic leveling), an audio compressor (with
+/* Player tools: stream delay next to the watch time, a prompt to catch up to live, stable volume (automatic leveling), an audio compressor (with
  * presets, makeup gain and a safety limiter), volume boost, mono, scroll-wheel volume, middle-click mute and
  * per-channel volume memory.
  *
@@ -210,6 +210,113 @@
       if (c.parentElement !== root) root.append(c);
     }
   }
+
+  // ---------- catch-up prompt ----------
+  // When you've fallen behind, a small prompt under the delay offers to catch up. Accepting plays the stream
+  // slightly faster until it's close to live. Nothing speeds up without your click.
+
+  let catching = null;      // the <video> being sped up
+  let catchTimer = 0;
+  let behindTicks = 0;
+  let catchDismissed = false; // until you open another channel
+
+  function isLive(vid) {
+    if (/^\/videos\/|\/(clip|v)\//.test(location.pathname)) return false;
+    const d = Number(call(playerInstance(), "getDuration"));
+    const dur = d > 0 ? d : vid.duration;
+    return !(isFinite(dur) && dur < 1e6); // Twitch reports live streams as endless (or an absurdly long time)
+  }
+
+  function catchState() {
+    const d = delayInfo();
+    return d && { vid: d.vid, ...TCWChatLib.catchUpPlan(d, Math.max(4, Number(S().catchupAt) || 8)) };
+  }
+
+  function stopCatchUp(message) {
+    if (!catching) return;
+    clearInterval(catchTimer);
+    catching.removeEventListener("waiting", onStall);
+    catching.playbackRate = 1;
+    catching = null;
+    behindTicks = 0;
+    updateCatchPrompt();
+    if (message) C.toast(message);
+  }
+
+  function onStall() {
+    stopCatchUp("Stopped catching up: the stream needs to buffer");
+  }
+
+  function startCatchUp() {
+    const st = catchState();
+    if (catching || !st || st.done || st.vid.paused) return updateCatchPrompt();
+    catching = st.vid;
+    catching.addEventListener("waiting", onStall);
+    catching.playbackRate = TCWChatLib.CATCHUP.rate;
+    catchTimer = setInterval(catchTick, 500);
+    updateCatchPrompt();
+  }
+
+  function catchTick() {
+    const st = catchState();
+    if (!st || st.vid !== catching || st.vid.paused) return stopCatchUp();
+    if (st.done) return stopCatchUp(`Caught up: ${st.delay.toFixed(1)} s behind`);
+    if (catching.playbackRate !== TCWChatLib.CATCHUP.rate) catching.playbackRate = TCWChatLib.CATCHUP.rate;
+    updateCatchPrompt();
+  }
+
+  // every 2 s: three in a row, so a short hiccup doesn't bring up the prompt
+  function checkBehind() {
+    if (catching) return;
+    const st = S().catchupPrompt && S().enabled && !catchDismissed ? catchState() : null;
+    behindTicks = st && st.offer && !st.vid.paused && isLive(st.vid) ? behindTicks + 1 : 0;
+    updateCatchPrompt();
+  }
+
+  function resetCatchUp() {
+    stopCatchUp();
+    catchDismissed = false;
+    behindTicks = 0;
+    updateCatchPrompt();
+  }
+
+  function updateCatchPrompt() {
+    let box = document.getElementById("tcw-catchup");
+    const st = catching || behindTicks >= 3 ? catchState() : null;
+    if (!st) { if (box) box.remove(); return; }
+    if (!box) {
+      const go = el("button", { type: "button", class: "tcw-btn tcw-primary" });
+      go.addEventListener("click", (e) => { e.stopPropagation(); if (catching) stopCatchUp(); else startCatchUp(); });
+      const no = el("button", { type: "button", class: "tcw-btn tcw-icon", title: "Not on this stream", "aria-label": "Don't offer to catch up on this stream" }, "✕");
+      no.addEventListener("click", (e) => { e.stopPropagation(); catchDismissed = true; behindTicks = 0; stopCatchUp(); updateCatchPrompt(); });
+      box = el("div", { id: "tcw-catchup", class: "tcw-catchup", role: "group", "aria-label": "Catch up to live" }, el("span", {}), go, no);
+    }
+    const [text, go] = box.children;
+    const secs = Math.max(1, Math.round(st.gain / (TCWChatLib.CATCHUP.rate - 1)));
+    text.textContent = catching ? `Catching up… ${st.delay.toFixed(1)} s behind` : `You're ${st.delay.toFixed(0)} s behind`;
+    go.textContent = catching ? "Stop" : "Catch up";
+    go.title = catching ? "Back to normal speed" : `Plays slightly faster (${TCWChatLib.CATCHUP.rate}×) for about ${secs} s`;
+    placeCatchPrompt(box);
+  }
+
+  // Under the delay below the video; if that isn't on screen (fullscreen, theater mode), above the player controls.
+  function placeCatchPrompt(box = document.getElementById("tcw-catchup")) {
+    if (!box) return;
+    const badge = document.getElementById("tcw-delay-badge");
+    const r = badge && !document.fullscreenElement ? badge.getBoundingClientRect() : null;
+    const top = r ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
+    const seen = !!r && r.width > 0 && r.bottom + 44 < window.innerHeight && !!top && (badge.contains(top) || box.contains(top));
+    const root = seen ? document.body : document.querySelector(PLAYER_SEL);
+    if (!root) return box.remove();
+    if (box.parentElement !== root) root.append(box);
+    box.classList.toggle("tcw-in-player", !seen);
+    box.style.left = seen ? Math.max(8, Math.min(r.left, window.innerWidth - box.offsetWidth - 8)) + "px" : "";
+    box.style.top = seen ? r.bottom + 6 + "px" : "";
+  }
+
+  window.addEventListener("scroll", () => placeCatchPrompt(), { passive: true, capture: true });
+  window.addEventListener("resize", () => placeCatchPrompt(), { passive: true });
+  document.addEventListener("fullscreenchange", () => placeCatchPrompt());
 
   // ---------- VIP chat banners ----------
 
@@ -761,8 +868,9 @@
       if (keys.has("audioButton")) ensureButton();
       if (keys.has("refreshButton")) ensureRefreshButton();
       if (keys.has("delayBadge")) updateDelayBadge();
+      if (["catchupPrompt", "catchupAt", "enabled"].some((k) => keys.has(k))) resetCatchUp();
     },
-    nav: clearVipBanners
+    nav: () => { clearVipBanners(); resetCatchUp(); }
   });
 
   setInterval(() => {
@@ -776,6 +884,7 @@
     ensureButton();
     ensureRefreshButton();
     updateDelayBadge();
+    checkBehind();
   }, 2000);
   setInterval(updateMeter, 200);
 
