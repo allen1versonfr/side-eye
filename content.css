@@ -417,6 +417,15 @@ html.tw-root--theme-light .tcw-watch.tcw-delay { background: rgba(0, 173, 3, .16
   background: rgba(0, 0, 0, .55);
 }
 
+/* catch-up prompt: under the delay, or above the player controls */
+.tcw-catchup, .tcw-catchup * { box-sizing: border-box; letter-spacing: normal; text-transform: none; }
+.tcw-catchup {
+  position: fixed; z-index: 1000; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 10px;
+  background: #18181b; color: #efeff1; border: 1px solid #3a3a3d; border-radius: 8px; box-shadow: 0 3px 12px rgba(0, 0, 0, .4);
+  font: 600 12px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.tcw-catchup.tcw-in-player { position: absolute; right: 10px; bottom: 60px; }
+
 /* ---------- 📌 pins popover (pins.js) ---------- */
 .tcw-pins-pop {
   position: fixed; z-index: 2147483645; display: flex; flex-direction: column; overflow: hidden;
