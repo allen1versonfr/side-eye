@@ -83,7 +83,7 @@
   let msgCounter = 0;
   let bypassClick = false;
 
-  const debug = (...a) => { if (settings.debug) console.log("[Chat Watcher]", ...a); };
+  const debug = (...a) => { if (settings.debug) console.log("[Side Eye]", ...a); };
 
   // The chat tools (chat-input.js, emotes.js, chat-tools.js, autoclaim.js) plug in here.
   // line(row, info): a new chat row · changed(row): Twitch changed an existing row (e.g. deleted it)
@@ -627,7 +627,7 @@
   async function openCard(login, display, anchor, x, y) {
     closeCard();
     const host = el("div", { id: "tcw-card-host" });
-    const box = el("div", { class: "tcw-c", role: "dialog", "aria-label": "Chat Watcher profile", tabindex: "-1" });
+    const box = el("div", { class: "tcw-c", role: "dialog", "aria-label": "Side Eye profile", tabindex: "-1" });
     host.append(box);
     (document.body || document.documentElement).append(host);
     card = { login, display, anchor, host, box, log: [], watch: null };
@@ -1009,7 +1009,7 @@
     if (!badge) badge = el("span", { id: "tcw-watch-badge", class: "tcw-watch" });
     const name = info.display || ch;
     badge.textContent = "⏱ " + TCW.duration(info.total);
-    badge.title = `Your watch time on ${name}: ${TCW.duration(info.total)} total, ${TCW.duration(info.today)} today (Chat Watcher)`;
+    badge.title = `Your watch time on ${name}: ${TCW.duration(info.total)} total, ${TCW.duration(info.today)} today (Side Eye)`;
     badge.setAttribute("aria-label", badge.title);
     if (anchor.nextElementSibling !== badge) anchor.after(badge);
   }

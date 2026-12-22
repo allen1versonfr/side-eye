@@ -759,7 +759,7 @@
     if (!group) { if (old && !S().refreshButton) old.remove(); return; }
     if (old && group.contains(old)) return;
     if (old) old.remove();
-    const b = el("button", { id: "tcw-refresh-btn", class: "tcw-player-btn", title: "Refresh player (Chat Watcher)", "aria-label": "Refresh player (Chat Watcher)" }, "⟳");
+    const b = el("button", { id: "tcw-refresh-btn", class: "tcw-player-btn", title: "Refresh player (Side Eye)", "aria-label": "Refresh player (Side Eye)" }, "⟳");
     b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); refreshPlayer(); });
     group.prepend(b);
   }
@@ -773,7 +773,7 @@
     const old = document.getElementById("tcw-audio-btn");
     if (!group) { if (old && !S().audioButton) old.remove(); return; }
     if (old && group.contains(old)) return;
-    const b = el("button", { id: "tcw-audio-btn", class: "tcw-player-btn", title: "Audio (Chat Watcher)", "aria-label": "Audio settings (Chat Watcher)" }, "🎚");
+    const b = el("button", { id: "tcw-audio-btn", class: "tcw-player-btn", title: "Audio (Side Eye)", "aria-label": "Audio settings (Side Eye)" }, "🎚");
     b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); togglePanel(b); });
     group.prepend(b);
   }

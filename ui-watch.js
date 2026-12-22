@@ -118,7 +118,7 @@ async function exportWatch() {
   const data = { app: "twitch-chat-watcher-watchtime", version: 1, exported: new Date().toISOString(), watch: r.data, sessions: r.sessions };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
-  const a = h("a", { href: url, download: `chat-watcher-watchtime-${TCW.dayKey()}.json` });
+  const a = h("a", { href: url, download: `side-eye-watchtime-${TCW.dayKey()}.json` });
   document.body.append(a);
   a.click();
   a.remove();

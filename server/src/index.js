@@ -1,4 +1,4 @@
-/* Twitch Chat Watcher paint server — Cloudflare Worker + D1.
+/* Side Eye paint server — Cloudflare Worker + D1.
  *
  * Public:
  *   GET    /v1/paints?logins=a,b,c   → { paints: { login: { paint, updated } } }   (≤100 logins, cached)

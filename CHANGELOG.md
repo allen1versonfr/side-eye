@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.17.0
+
+- **New name and icon: Twitch Chat Watcher is now Side Eye**, with a side-eyeing cat. It's the same add-on: your settings,
+  watchlist and history stay, and it keeps updating by itself.
+
 ## 3.16.0
 
 - **See images before you send them.** Put an image link in the chat box and the picture shows above it. If the link is broken,

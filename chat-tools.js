@@ -350,7 +350,7 @@
     if (rec && rec.dataset.why === key) return;
     if (!rec) rec = el("span", { class: "tcw-recovered" });
     rec.dataset.why = key;
-    rec.title = withText ? `Recovered by Chat Watcher (${label})` : label;
+    rec.title = withText ? `Recovered by Side Eye (${label})` : label;
     rec.replaceChildren(el("span", { class: "tcw-rec-tag" }, label), ...(withText ? [" ", ...linkify(d.text)] : []));
     if (!rec.isConnected) {
       const anchor = line.querySelector(DELETED_SEL) || line.querySelector(C.BODY_SEL);
@@ -427,7 +427,7 @@
     const name = el("b", { class: "tcw-ghost-name" }, (m.display || m.login) + (m.action ? " " : ": "));
     if (m.color) name.style.color = m.color;
     const ts = S().timestamps;
-    return el("div", { class: `tcw-notice tcw-ghost tcw-del tcw-del-${mode}`, title: `Recovered by Chat Watcher: Twitch removed this message (${why})` },
+    return el("div", { class: `tcw-notice tcw-ghost tcw-del tcw-del-${mode}`, title: `Recovered by Side Eye: Twitch removed this message (${why})` },
       ts !== "off" ? [el("span", { class: "tcw-ts" }, clock(m.time, ts)), " "] : [], name,
       el("span", { class: "tcw-recovered" }, el("span", { class: "tcw-rec-tag" }, why), " ", ...linkify(m.text)));
   }
@@ -561,7 +561,7 @@
     if (!bar) return;
     let b = document.getElementById("tcw-mod-btn");
     if (b && bar.contains(b)) return;
-    b = el("button", { id: "tcw-mod-btn", class: "tcw-tb-btn", title: "Moderation (Chat Watcher)", "aria-label": "Moderation (Chat Watcher)" }, "🛡");
+    b = el("button", { id: "tcw-mod-btn", class: "tcw-tb-btn", title: "Moderation (Side Eye)", "aria-label": "Moderation (Side Eye)" }, "🛡");
     b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); togglePanel(); });
     bar.append(b);
   }
