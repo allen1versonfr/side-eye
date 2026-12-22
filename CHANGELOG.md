@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.17.1
+
+- Updates now come from the add-on's new GitHub address, `allen1versonfr/side-eye`. Nothing else changed.
+
 ## 3.17.0
 
 - **New name and icon: Twitch Chat Watcher is now Side Eye**, with a side-eyeing cat. It's the same add-on: your settings,
