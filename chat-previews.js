@@ -1,4 +1,4 @@
-/* Inline image and social link previews for regular Twitch chat rows. */
+/* Inline image and social link previews for regular Twitch chat rows, and a preview of the image you're about to send. */
 (() => {
   "use strict";
   const C = globalThis.TCWChat;
@@ -125,6 +125,74 @@
     }
   }
 
+  // ---------- image in the message you're typing ----------
+
+  let draft = null; // { box, href }
+  let draftHidden = ""; // link whose preview was closed with ✕
+  let draftTimer = 0;
+
+  function closeDraft() {
+    if (draft) draft.box.remove();
+    draft = null;
+  }
+
+  function draftBox(preview) {
+    const note = el("small", {}, "Loading image…");
+    const image = el("img", { class: "tcw-draft-image", alt: "The image you're about to send", decoding: "async", referrerpolicy: "no-referrer" });
+    image.hidden = true;
+    image.addEventListener("load", () => {
+      image.hidden = false;
+      note.textContent = "Not sent yet. People without Chat Watcher may only see the link.";
+    }, { once: true });
+    image.addEventListener("error", () => {
+      image.remove();
+      note.textContent = "This image didn't load. Check the link before you send it.";
+    }, { once: true });
+    const close = el("button", { type: "button", class: "tcw-btn tcw-icon", title: "Hide preview (keeps the link)", "aria-label": "Hide image preview" }, "✕");
+    close.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      draftHidden = preview.href;
+      closeDraft();
+    });
+    const box = el("div", { id: "tcw-draft", class: "tcw-draft", role: "group", "aria-label": "Image preview" }, image, note, close);
+    box.addEventListener("mousedown", (event) => event.preventDefault()); // keeps the cursor in the chat box
+    image.src = preview.image;
+    return box;
+  }
+
+  function updateDraft() {
+    const input = C.settings.enabled && C.settings.draftPreview ? C.input.box() : null;
+    const preview = input && TCWChatLib.draftImage(C.input.value(input));
+    if (!preview) {
+      draftHidden = "";
+      return closeDraft();
+    }
+    if (preview.href === draftHidden) return closeDraft();
+    if (draft?.href !== preview.href) {
+      closeDraft();
+      draft = { box: draftBox(preview), href: preview.href };
+    }
+    if (draft.box.isConnected) return;
+    // between the emote bar (if it's there) and the chat box
+    const chat = input.closest(".chat-input");
+    const bar = document.getElementById("tcw-emote-bar");
+    if (chat && bar?.parentElement === chat) bar.after(draft.box);
+    else if (chat) chat.prepend(draft.box);
+    else (input.closest(".chat-wysiwyg-input__box") || input).before(draft.box);
+  }
+
+  // Twitch's editor handles pasting itself, so "input" alone would miss it. Waits until you stop typing.
+  for (const type of ["input", "paste", "drop", "keyup"]) {
+    document.addEventListener(type, (event) => {
+      if (!C.input?.isBox(event.target)) return;
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(updateDraft, 300);
+    }, true);
+  }
+  // sending empties the box without any of those events
+  setInterval(() => { if (draft || draftHidden) updateDraft(); }, 500);
+
   // Twitch retires chat rows as new messages arrive. Release pending work for detached cards.
   setInterval(() => {
     for (const [card, { line }] of waiting) if (!card.isConnected) remove(line);
@@ -132,8 +200,9 @@
   C.attach({
     line: render,
     changed: render,
-    nav: () => { for (const line of C.lines()) remove(line); },
+    nav: () => { for (const line of C.lines()) remove(line); draftHidden = ""; closeDraft(); },
     settings: (settings, keys) => {
+      if (keys?.has("enabled") || keys?.has("draftPreview")) updateDraft();
       if (!keys?.has("enabled")) return;
       for (const line of C.lines()) if (line.isConnected) render(line);
     }

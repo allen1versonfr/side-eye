@@ -577,6 +577,16 @@ html.tw-root--theme-light .tcw-watch.tcw-delay { background: rgba(0, 173, 3, .16
 }
 .tcw-del .tcw-chat-preview { display: none; }
 
+/* the image in the message you're typing, above the chat box */
+.tcw-draft {
+  display: flex; align-items: center; gap: 8px; box-sizing: border-box; flex: none; width: 100%; margin: 0 0 6px; padding: 6px;
+  border: 1px solid var(--color-border-base, #777); border-radius: 6px;
+}
+.tcw-draft-image { display: block; flex: none; max-width: 60%; max-height: 8rem; object-fit: contain; border-radius: 4px; }
+.tcw-draft-image[hidden] { display: none; }
+.tcw-draft small { flex: 1; min-width: 0; font-size: 12px; line-height: 1.35; opacity: .8; }
+.tcw-draft .tcw-btn { flex: none; align-self: flex-start; }
+
 .tcw-sidebar-initial {
   display: grid;
   flex: 0 0 2.8rem;
