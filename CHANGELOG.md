@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.14.0
+
+- **Emote bar.** A row above the chat box with the emotes you use most, this channel's first. Click one to add it to your
+  message, or Shift+click to send it right away. **Settings → Emotes → Emote bar sends right away** swaps the two.
+
 ## 3.13.3
 
 - **Fixed TikTok slides playing audio on their own.** TikTok previews in chat load the player only after you click
