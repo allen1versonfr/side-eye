@@ -1,4 +1,6 @@
-# Twitch Chat Watcher (Firefox)
+# <img src="icons/icon-96.png" alt="" width="40"> Side Eye for Twitch chat (Firefox)
+
+*Previously called Twitch Chat Watcher. Not affiliated with Twitch.*
 
 Highlights a chat message and plays a sound when someone on your watchlist sends it.
 Only their own messages count: if someone else @mentions or replies to them, nothing happens.
@@ -195,14 +197,14 @@ Open the **Paints** tab. Pick a preset or press **New paint**, adjust colors and
 then **Save & use**. Your name in chat changes right away, but only on your screen.
 
 To let others see it, press **Publish**. A Twitch window asks you to confirm it's your account (no permissions are requested).
-After that, anyone using Chat Watcher with **Show other people's paints** turned on sees your paint, usually within a few minutes.
+After that, anyone using Side Eye with **Show other people's paints** turned on sees your paint, usually within a few minutes.
 
 | Who | What they see |
 |---|---|
 | You | Your active paint on your own name, published or not. |
-| Other Chat Watcher users | Your paint, once you publish it and if they turned on "Show other people's paints". |
-| People without Chat Watcher | Your normal Twitch color. Paints aren't part of Twitch. |
-| 7TV users (without Chat Watcher) | Your normal color or their 7TV paint. 7TV only shows paints it hands out itself, so it can't show these. |
+| Other Side Eye users | Your paint, once you publish it and if they turned on "Show other people's paints". |
+| People without Side Eye | Your normal Twitch color. Paints aren't part of Twitch. |
+| 7TV users (without Side Eye) | Your normal color or their 7TV paint. 7TV only shows paints it hands out itself, so it can't show these. |
 
 Viewers can hide any one person's paint from that person's profile card, turn off animation, or turn paints off entirely
 (Settings → Nametag paints). Names that 7TV already painted are left alone unless you change that.
@@ -233,7 +235,7 @@ Read aloud uses the voices installed on your computer through Firefox.
 3. If **Only these channels** has anything in it, the channel you're on must be listed.
 4. Messages in the first few seconds after opening a channel are treated as history and don't beep
    (Settings → Alerts & read aloud → "Ignore old messages for").
-5. Turn on **Debug logging** and check the Twitch tab's console (F12) for `[Chat Watcher]` lines.
+5. Turn on **Debug logging** and check the Twitch tab's console (F12) for `[Side Eye]` lines.
 
 ## Making a release (maintainers)
 

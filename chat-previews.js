@@ -142,7 +142,7 @@
     image.hidden = true;
     image.addEventListener("load", () => {
       image.hidden = false;
-      note.textContent = "Not sent yet. People without Chat Watcher may only see the link.";
+      note.textContent = "Not sent yet. People without Side Eye may only see the link.";
     }, { once: true });
     image.addEventListener("error", () => {
       image.remove();

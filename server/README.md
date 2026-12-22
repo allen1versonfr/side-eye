@@ -1,6 +1,6 @@
 # Paint server
 
-A tiny service that lets Chat Watcher users see each other's nametag paints. It runs on
+A tiny service that lets Side Eye users see each other's nametag paints. It runs on
 Cloudflare Workers with a D1 (SQLite) database. Both have free tiers that comfortably cover a
 small or medium user base.
 
@@ -48,7 +48,7 @@ and Worker logs are turned off in `wrangler.toml`.
 You need: a free Cloudflare account, a Twitch account with two-factor auth on, and Node.js 18+.
 
 1. **Create the Twitch app.** Go to <https://dev.twitch.tv/console/apps> → *Register Your Application*.
-   - Name: anything (e.g. "Chat Watcher Paints").
+   - Name: anything (e.g. "Side Eye Paints").
    - OAuth Redirect URL: in the extension go to **Settings → Nametag paints → Advanced** and copy
      **Sign-in redirect URL** (looks like `https://<random>.extensions.allizom.org/`).
    - Category: *Browser Extension*. Client type: *Confidential*.

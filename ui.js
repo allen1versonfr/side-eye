@@ -359,7 +359,7 @@ function fillVoices() {
 function testVoice() {
   if (!window.speechSynthesis) return;
   const s = state.settings;
-  const u = new SpeechSynthesisUtterance(TCWChatLib.ttsText("Chat Watcher", "", "This is how highlighted messages will sound."));
+  const u = new SpeechSynthesisUtterance(TCWChatLib.ttsText("Side Eye", "", "This is how highlighted messages will sound."));
   const v = speechSynthesis.getVoices().find((x) => x.name === s.ttsVoice);
   if (v) u.voice = v;
   u.rate = Number(s.ttsRate) || 1;
@@ -412,7 +412,7 @@ function bindData() {
     const data = { app: "twitch-chat-watcher", version: 2, exported: new Date().toISOString(), settings: state.settings, users: state.users };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
-    const a = h("a", { href: url, download: `chat-watcher-backup-${new Date().toISOString().slice(0, 10)}.json` });
+    const a = h("a", { href: url, download: `side-eye-backup-${new Date().toISOString().slice(0, 10)}.json` });
     document.body.append(a);
     a.click();
     a.remove();
