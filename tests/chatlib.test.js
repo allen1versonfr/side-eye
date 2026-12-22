@@ -453,3 +453,11 @@ test("catchUpPlan offers only when behind with enough buffered video to use", ()
   assert.equal(plan(3, 8).done, true);
   assert.equal(L.catchUpPlan(null, 8).offer, false);
 });
+
+test("draftImage finds only direct image links in a message being typed", () => {
+  assert.equal(L.draftImage("look https://i.imgur.com/a.png lol").image, "https://i.imgur.com/a.png");
+  assert.equal(L.draftImage("https://youtu.be/dQw4w9WgXcQ"), null);
+  assert.equal(L.draftImage("https://127.0.0.1/a.png"), null);
+  assert.equal(L.draftImage("https://i.imgur.com/a.pn"), null);
+  assert.equal(L.draftImage(""), null);
+});
