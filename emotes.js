@@ -1,5 +1,5 @@
 /* Emotes: 7TV, BTTV and FFZ emotes in chat (incl. 7TV personal emotes and live updates), the emote menu
- * (favorites, recent, most used, popular in chat, channel and global emotes),
+ * (favorites, recent, most used, popular in chat, channel and global emotes), the bar of most-used emotes,
  * ";" suggestions, Tab completion carousel, emote-spam "join in" button and Up/Down message history. */
 (() => {
   "use strict";
@@ -521,21 +521,26 @@
     spamBox.style.overflowY = available < 112 ? "auto" : "visible";
   }
 
+  // Sends `text`; a repeat within 30 seconds gets the invisible character so Twitch takes it.
+  async function sendRepeatable(text, bypass = true) {
+    const now = Date.now();
+    const repeat = lastSent.text === text && now - lastSent.t < 30000;
+    // the invisible character counts as text, which emote-only chat refuses
+    const alt = bypass && repeat && !emoteOnlyForMe() ? !lastSent.alt : false;
+    const r = await I().send(alt ? text + INVISIBLE : text);
+    if (r && r.ok) lastSent = { text, t: now, alt };
+    return r;
+  }
+
   async function sendSpam(row, btn) {
     if (spamSending || btn.disabled) return;
     spamSending = true;
     renderSpam();
     const copies = burstSize(row);
     const text = Array(copies).fill(row.name).join(" ");
-    const now = Date.now();
-    const repeat = lastSent.text === text && now - lastSent.t < 30000;
-    // the invisible character counts as text, which emote-only chat refuses
-    const alt = repeat && !emoteOnlyForMe() ? !lastSent.alt : false;
-    const message = alt ? text + INVISIBLE : text;
     try {
-      const r = await I().send(message);
+      const r = await sendRepeatable(text);
       if (r && r.ok) {
-        lastSent = { text, t: now, alt };
         const current = spamRows.find((x) => x.name === row.name);
         if (current) current.sent = (current.sent || 0) + copies;
       } else if (r && r.why === "busy") {
@@ -667,6 +672,73 @@
     const b = el("button", { id: "tcw-emote-btn", class: "tcw-tb-btn", title: "Emotes (Chat Watcher)", "aria-label": "Emotes (Chat Watcher)" }, "☺");
     b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); toggleMenu(); });
     bar.prepend(b);
+  }
+
+  // ---------- emote bar (your most-used emotes above the chat box) ----------
+
+  const BAR_SIZE = 12;
+  let barSig = "";
+
+  function barItems() {
+    const me = C.myLogin();
+    // 7TV/BTTV/FFZ emotes from another channel would only be sent as plain text, so they're left out here
+    const usable = (name, p) => {
+      const e = sevenGet(name, me);
+      if (e && p !== "twitch") return { name, src: sevenSrc(e), p: providerOf(e) };
+      if (p !== "twitch") return null;
+      const src = (stats[name] || {}).src || (favs.find((f) => f.name === name) || {}).src || twitchSeen.get(name);
+      return httpsSrc(src) ? { name, src, p: "twitch" } : null;
+    };
+    // until you've sent enough emotes: what chat uses (not Twitch's, those are often for subscribers only)
+    const filler = [...popular].filter(([, s]) => s.p !== "twitch").sort((a, b) => b[1].n - a[1].n).slice(0, 40)
+      .map(([name, s]) => ({ name, p: s.p }));
+    return L.barEmotes({ stats, learn, favs, filler, usable, limit: BAR_SIZE, channel: C.currentChannel(), emoteOnly: emoteOnlyForMe() });
+  }
+
+  function updateBar(force) {
+    let bar = document.getElementById("tcw-emote-bar");
+    const b = S().emoteBar && S().enabled ? I().box() : null;
+    const chat = b && b.closest(".chat-input");
+    const spot = chat || (b && b.closest(".chat-wysiwyg-input__box"));
+    if (!spot) { if (bar) bar.remove(); return; }
+    // don't move buttons while you're pointing at them
+    if (!force && bar && bar.isConnected && bar.matches(":hover, :focus-within")) return;
+    const items = barItems();
+    if (!items.length) { if (bar) bar.remove(); return; }
+    if (!bar) {
+      bar = el("div", { id: "tcw-emote-bar", class: "tcw-bar", role: "toolbar", "aria-label": "Your most-used emotes" });
+      bar.addEventListener("mousedown", (e) => e.preventDefault()); // keeps the cursor where it is in the chat box
+      barSig = "";
+    }
+    if (chat) { if (chat.firstElementChild !== bar) chat.prepend(bar); }
+    else if (spot.previousElementSibling !== bar) spot.before(bar);
+    const send = !!S().emoteBarSend;
+    const sig = JSON.stringify([send, items]);
+    if (sig === barSig) return;
+    barSig = sig;
+    bar.replaceChildren(...items.map((e) => {
+      const what = send ? "click to send, Shift+click to add" : "click to add, Shift+click to send";
+      const btn = el("button", { type: "button", class: "tcw-bar-item", "aria-label": (send ? "Send " : "Add ") + e.name,
+        title: e.name + (e.tag ? ` · ${e.tag}` : "") + ` · ${what}` }, emoteImg(e));
+      btn.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); barClick(e, send !== ev.shiftKey); });
+      return btn;
+    }));
+  }
+
+  async function barClick(e, send) {
+    if (spamSending) return;
+    // with something typed already, the emote joins that message instead of being sent on its own
+    if (!send || I().value().trim()) return pick(e);
+    spamSending = true;
+    try {
+      const r = await sendRepeatable(e.name, S().dupBypass);
+      if (!r || !r.ok) C.toast(`Twitch didn't send ${e.name}. Check the chat box and try again`);
+    } catch (err) {
+      C.toast(`Couldn't send ${e.name}. Try again`);
+      C.debug("emote bar send failed", err);
+    } finally {
+      spamSending = false;
+    }
   }
 
   // ---------- suggestions (";" and Tab) ----------
@@ -948,6 +1020,7 @@
       closeSpam();
       closeMenu();
       if (ch !== seven.ch) load7tv(ch);
+      updateBar(true);
     },
     settings: onSettings
   });
@@ -974,6 +1047,7 @@
       load7tv(C.currentChannel());
     }
     if (keys.has("emoteMenu")) ensureButton();
+    if (["emoteBar", "emoteBarSend", "enabled"].some((k) => keys.has(k))) updateBar(true);
     if (keys.has("spamOpacity")) applySpamOpacity();
   }
 
@@ -988,7 +1062,7 @@
   window.addEventListener("resize", () => { closeSug(); closeMenu(); repositionSpam(); }, { passive: true });
   window.addEventListener("scroll", repositionSpam, { passive: true, capture: true });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) repositionSpam(); });
-  setInterval(ensureButton, 2000);
+  setInterval(() => { ensureButton(); if (!document.hidden) updateBar(); }, 2000);
   // keeps live emote updates coming for this channel (and picks up FFZ changes every 10 minutes)
   setInterval(() => {
     const ch = C.currentChannel();

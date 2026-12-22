@@ -48,6 +48,8 @@ var TCW = (() => {
     emotesPersonal: true,      // show 7TV subscribers' personal emotes on their messages
     emoteLive: true,           // live emote updates (7TV, BTTV; FFZ every 10 min) with a line in chat
     emoteMenu: true,           // emote button next to the chat box (favorites, recent, most used, 7TV)
+    emoteBar: true,            // row of your most-used emotes above the chat box
+    emoteBarSend: false,       // clicking one there sends it right away (off: adds it to your message; Shift+click does the opposite)
     emoteColon: true,          // ";kek" suggestions while typing (key name kept so existing settings carry over)
     emoteSugAlways: false,     // suggest matching emotes for every word you type, no ";" needed (Tab inserts)
     emoteTab: true,            // Tab cycles through matching emotes
