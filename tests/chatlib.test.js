@@ -441,3 +441,15 @@ test("barEmotes shows your usable emotes for the channel, then favorites, then f
   assert.deepEqual(names({ emoteOnly: true }), ["Kappa"]);
   assert.deepEqual(L.barEmotes({ usable }), []);
 });
+
+test("catchUpPlan offers only when behind with enough buffered video to use", () => {
+  const plan = (latency, buffer) => L.catchUpPlan({ latency, buffer }, 8);
+  assert.equal(plan(12, 9).offer, true);
+  assert.equal(plan(12, 9).gain, 6.5);
+  assert.equal(plan(12, 3).offer, false); // far behind, but nothing to speed through
+  assert.equal(plan(5, 4.5).offer, false);
+  assert.equal(plan(null, 10).offer, true); // Twitch didn't report the delay
+  assert.equal(plan(6, 2.5).done, true);
+  assert.equal(plan(3, 8).done, true);
+  assert.equal(L.catchUpPlan(null, 8).offer, false);
+});
