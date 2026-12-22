@@ -1,0 +1,96 @@
+/* Orange, brown and white come from the cat; the near-black is Twitch chat's own background.
+   Rubik: its softened corners match the cat's chat-bubble head. The cat's sideways look is the
+   motif, and the eyes are the only thing that moves (they follow the message you're watching). */
+@font-face{font-family:Rubik;src:url(fonts/rubik.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{color-scheme:light;--orange:#f58a2c;--ink:#1c1210;--rust:#8a3c10;--chat:#18181b;--peach:#ffe3cf}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(56px,8vw,112px) max(5vw,20px,calc((100vw - 1180px)/2))}
+h1,h2{margin:0;font-weight:800;line-height:1.04;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(38px,5vw,62px)}
+h2{font-size:clamp(32px,4.2vw,50px)}
+p{margin:0 0 16px;max-width:62ch}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:4px}
+ul,dl,dd,figure{margin:0;padding:0}
+img{max-width:100%;height:auto;display:block}
+.skip{position:absolute;left:-999px}
+.skip:focus{left:12px;top:12px;z-index:9;background:#fff;padding:12px}
+
+.btn{display:inline-block;background:var(--ink);color:#fff;font-weight:700;font-size:20px;text-decoration:none;padding:17px 28px;border-radius:14px 14px 14px 3px}
+.btn:hover{background:#4a2413}
+
+.hero{background:var(--orange);padding-top:0;padding-bottom:0;overflow:clip}
+nav{display:flex;flex-wrap:wrap;gap:0 26px;align-items:center;padding-top:14px}
+nav a{display:flex;align-items:center;min-height:44px;text-decoration:none;font-weight:500}
+nav a:hover{text-decoration:underline}
+.brand{font-weight:800;font-size:22px;margin-right:auto}
+.stage{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:clamp(24px,3vw,48px);align-items:center;padding-top:clamp(20px,3vw,40px)}
+.pitch{padding-bottom:clamp(40px,6vw,90px)}
+.lead{font-size:21px;line-height:1.45;margin:22px 0 28px;max-width:34ch}
+.note{font-size:15px;margin:0}
+.demo{position:relative;padding-left:21%;align-self:end}
+.cat{position:absolute;left:-7%;bottom:-34px;width:50%;z-index:1;pointer-events:none}
+.pupils{transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.chat{background:var(--chat);color:#efeff1;border-radius:20px 20px 0 0;padding:18px 0 14px;font-size:16px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;margin:0;max-width:none;padding:2px 20px 2px 28%;min-height:52px;transition:background .2s}
+.row button{font:inherit;font-weight:700;color:var(--n);background:none;border:0;padding:0;min-height:44px;cursor:pointer}
+.row button:hover{text-decoration:underline}
+.row button[aria-pressed=true]::before{content:"\2605  "}
+.row.on{background:#5a3210}
+.chat :focus-visible{outline-color:#fff}
+.tell{margin:8px 0 0;padding:12px 20px 0 28%;border-top:1px solid #3a3a40;color:#c9c9cf;font-size:15px;max-width:none;min-height:62px}
+
+.deleted{background:var(--chat);color:#fff}
+.versus{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:28px;margin:44px 0 32px;align-items:start}
+figcaption{font-weight:600;margin-bottom:12px}
+.line{background:#26262b;padding:16px 20px;font-size:18px}
+.line i{color:#b5b5bd}
+.ours .line{background:#5c1616;font-size:clamp(20px,2.4vw,28px);line-height:1.35;padding:22px 24px}
+.ours .line+.line{font-size:16px;padding:12px 24px;margin-top:3px;color:#ffc4c4}
+.line em{font-style:normal;font-size:14px;font-weight:600;color:#ffc4c4;border:1.5px solid;border-radius:5px;padding:2px 7px;white-space:nowrap;vertical-align:middle}
+.fine{color:#c9c9cf;margin:0}
+
+.emotes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:clamp(32px,6vw,88px);align-items:center}
+.emotes p{font-size:20px;margin-top:20px}
+.emotes ul{list-style:none}
+.emotes li{padding:14px 0;border-top:1px solid #e6d8ce}
+.emotes img{width:100%;aspect-ratio:700/368;object-fit:cover;object-position:0 -8px;border-radius:14px}
+kbd{font:600 15px ui-monospace,monospace;background:var(--peach);border-radius:5px;padding:2px 7px}
+
+.sound{background:var(--peach);display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr);gap:40px clamp(32px,6vw,80px);align-items:center}
+.sound h2{grid-column:1/-1}
+.sound img{width:100%;border-radius:14px}
+dt{font-weight:700;font-size:20px}
+.sound dl{display:grid;gap:22px}
+
+.more dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 56px;margin:36px 0 32px}
+.more dl div{display:grid;grid-template-columns:140px minmax(0,1fr);gap:16px;padding:18px 0;border-top:1px solid #e6d8ce}
+.more dt{font-size:17px}
+
+.privacy{background:var(--rust);color:#fff;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:32px clamp(32px,6vw,88px);align-items:start}
+.privacy div>p:first-child{font-size:21px;line-height:1.45}
+.privacy ul{padding-left:20px;margin-bottom:20px}
+.privacy li{margin-bottom:10px}
+.privacy :focus-visible,.deleted :focus-visible,footer :focus-visible{outline-color:#fff}
+
+.install{background:var(--orange)}
+.install h2{max-width:14ch;margin-bottom:28px}
+footer.band{background:var(--ink);color:#fff;padding-block:32px;font-size:15px;display:flex;flex-wrap:wrap;gap:8px 40px;justify-content:space-between;align-items:center}
+footer p{margin:0}
+footer a{display:inline-flex;align-items:center;min-height:44px;margin-right:20px}
+
+@media(max-width:860px){
+  nav{gap:0 18px}
+  .brand{width:100%}
+  .stage,.versus,.emotes,.sound,.privacy{grid-template-columns:minmax(0,1fr)}
+  .pitch{padding-bottom:0}
+  .demo{padding:0;margin-inline:calc(-1*max(5vw,20px));margin-top:96px}
+  .cat{width:168px;left:auto;right:14px;bottom:auto;top:-128px;z-index:0}
+  .chat{position:relative;z-index:1;border-radius:0}
+  .row,.tell{padding-inline:20px}
+  .more dl{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:480px){.more dl div{grid-template-columns:minmax(0,1fr);gap:2px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pupils,.row{transition:none}}

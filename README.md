@@ -1,5 +1,7 @@
 # <img src="icons/icon-96.png" alt="" width="40"> Side Eye for Twitch chat (Firefox)
 
+**Website:** https://allen1versonfr.github.io/side-eye/
+
 *Previously called Twitch Chat Watcher. Not affiliated with Twitch.*
 
 Highlights a chat message and plays a sound when someone on your watchlist sends it.
