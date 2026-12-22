@@ -68,7 +68,7 @@ jobs:
         if: steps.ver.outputs.skip != 'true'
         run: |
           npx --yes web-ext@8 build --source-dir . --artifacts-dir dist --overwrite-dest \
-            --ignore-files ".github/**" "docs/**" "server/**" "tests/**" "*.md" --filename "twitch-chat-watcher-${VERSION}-unsigned.zip"
+            --ignore-files ".github/**" "docs/**" "server/**" "tests/**" "*.md" --filename "side-eye-${VERSION}-unsigned.zip"
 
       - name: Sign with Mozilla
         id: sign
@@ -82,7 +82,7 @@ jobs:
             --ignore-files ".github/**" "docs/**" "server/**" "tests/**" "*.md" \
             --approval-timeout 900000
           XPI=$(ls signed/*.xpi | head -n1)
-          cp "$XPI" "dist/twitch-chat-watcher-${VERSION}.xpi"
+          cp "$XPI" "dist/side-eye-${VERSION}.xpi"
           REPO_URL="https://github.com/${GITHUB_REPOSITORY}"
           ID=$(node -p "require('./manifest.json').browser_specific_settings.gecko.id")
           cat > dist/updates.json <<EOF
@@ -92,7 +92,7 @@ jobs:
                 "updates": [
                   {
                     "version": "$VERSION",
-                    "update_link": "$REPO_URL/releases/download/$TAG/twitch-chat-watcher-${VERSION}.xpi"
+                    "update_link": "$REPO_URL/releases/download/$TAG/side-eye-${VERSION}.xpi"
                   }
                 ]
               }
@@ -109,11 +109,11 @@ jobs:
             echo
             if [ "${{ steps.sign.outputs.signed }}" = "true" ]; then
               echo "### Install"
-              echo "Open **twitch-chat-watcher-${VERSION}.xpi** below in Firefox and click **Add**. It updates itself when new releases come out."
+              echo "Open **side-eye-${VERSION}.xpi** below in Firefox and click **Add**. It updates itself when new releases come out."
             else
               echo "### Install (unsigned build)"
               echo "This release isn't signed yet, so regular Firefox won't install it permanently."
-              echo "Unzip **twitch-chat-watcher-${VERSION}-unsigned.zip**, open \`about:debugging#/runtime/this-firefox\`, click **Load Temporary Add-on** and pick \`manifest.json\`."
+              echo "Unzip **side-eye-${VERSION}-unsigned.zip**, open \`about:debugging#/runtime/this-firefox\`, click **Load Temporary Add-on** and pick \`manifest.json\`."
             fi
           } > notes.md
           cat notes.md
@@ -122,8 +122,8 @@ jobs:
         if: steps.ver.outputs.skip != 'true'
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --notes-file notes.md --title "Twitch Chat Watcher $TAG"
+            gh release edit "$TAG" --notes-file notes.md --title "Side Eye $TAG"
             gh release upload "$TAG" dist/* --clobber
           else
-            gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "Twitch Chat Watcher $TAG" --notes-file notes.md
+            gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "Side Eye $TAG" --notes-file notes.md
           fi

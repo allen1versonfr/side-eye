@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
-  "name": "Twitch Chat Watcher",
-  "version": "3.16.0",
+  "name": "Side Eye",
+  "version": "3.17.0",
   "description": "Watchlist alerts, 7TV emotes, emote menu, highlights, filters, deleted-message recovery, moderation tools, VOD unmute and auto-claim for Twitch chat.",
   "icons": {
     "48": "icons/icon-48.png",
@@ -78,7 +78,7 @@
   ],
   "browser_action": {
     "default_popup": "ui.html",
-    "default_title": "Twitch Chat Watcher",
+    "default_title": "Side Eye",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png"

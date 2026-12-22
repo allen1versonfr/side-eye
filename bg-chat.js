@@ -449,7 +449,7 @@ browser.storage.onChanged.addListener((ch, area) => {
 browser.menus.create(
   {
     id: "tcw-fav-emote",
-    title: "Favorite emote (Chat Watcher)",
+    title: "Favorite emote (Side Eye)",
     contexts: ["image"],
     documentUrlPatterns: ["*://*.twitch.tv/*"]
   },

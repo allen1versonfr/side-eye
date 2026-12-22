@@ -71,7 +71,7 @@ function renderMe() {
     status = "Private: only you can see it.";
     actions.push(h("button", { class: "btn primary small", onclick: publish }, "Publish"));
   } else if (pub.key === P.key(active)) {
-    status = `Published as ${paint.me.login}. Others using Chat Watcher can see it.`;
+    status = `Published as ${paint.me.login}. Others using Side Eye can see it.`;
     actions.push(h("button", { class: "btn ghost small", onclick: unpublish }, "Unpublish"));
   } else {
     status = `Your published paint (${pub.name || "older version"}) is different from the one you're using.`;
@@ -99,7 +99,7 @@ async function publish() {
   paintMsg("A Twitch window will open so you can confirm it's your account.");
   try {
     await call("paints:publish");
-    paintMsg("Published! Other Chat Watcher users will see it within a few minutes.", "ok");
+    paintMsg("Published! Other Side Eye users will see it within a few minutes.", "ok");
   } catch (e) {
     paintMsg(e.message, "err");
   }
@@ -482,7 +482,7 @@ function exportPaints() {
     paints: paint.lib.map(({ id, updated, ...rest }) => rest) };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
-  const a = h("a", { href: url, download: `chat-watcher-paints-${new Date().toISOString().slice(0, 10)}.json` });
+  const a = h("a", { href: url, download: `side-eye-paints-${new Date().toISOString().slice(0, 10)}.json` });
   document.body.append(a);
   a.click();
   a.remove();

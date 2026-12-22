@@ -669,7 +669,7 @@
     const old = document.getElementById("tcw-emote-btn");
     if (!bar) { if (old && !S().emoteMenu) old.remove(); return; }
     if (old && bar.contains(old)) return;
-    const b = el("button", { id: "tcw-emote-btn", class: "tcw-tb-btn", title: "Emotes (Chat Watcher)", "aria-label": "Emotes (Chat Watcher)" }, "☺");
+    const b = el("button", { id: "tcw-emote-btn", class: "tcw-tb-btn", title: "Emotes (Side Eye)", "aria-label": "Emotes (Side Eye)" }, "☺");
     b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); toggleMenu(); });
     bar.prepend(b);
   }
