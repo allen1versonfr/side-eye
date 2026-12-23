@@ -251,7 +251,7 @@ html.tw-root--theme-light .tcw-tb-btn { color: #0e0e10; }
 /* emote bar: one row, extra emotes scroll sideways */
 .tcw-bar {
   display: flex; gap: 2px; box-sizing: border-box; flex: none; width: 100%; padding: 2px 0 4px;
-  overflow-x: auto; scrollbar-width: none;
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: rgba(127, 127, 127, .5) transparent;
 }
 .tcw-bar-item {
   display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 30px; height: 30px;

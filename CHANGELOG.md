@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.18.0
+
+- **The emote bar scrolls and holds many more emotes.** The row above the chat box now has up to 80 instead of 12: the ones you
+  use most, then what chat is using, then more of the channel's emotes. Point at it and turn the mouse wheel to scroll.
+
 ## 3.17.1
 
 - Updates now come from the add-on's new GitHub address, `allen1versonfr/side-eye`. Nothing else changed.
