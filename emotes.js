@@ -674,9 +674,9 @@
     bar.prepend(b);
   }
 
-  // ---------- emote bar (your most-used emotes above the chat box) ----------
+  // ---------- emote bar (scrollable row above the chat box: your most-used emotes, then more from the channel) ----------
 
-  const BAR_SIZE = 12;
+  const BAR_SIZE = 80;
   let barSig = "";
 
   function barItems() {
@@ -689,9 +689,11 @@
       const src = (stats[name] || {}).src || (favs.find((f) => f.name === name) || {}).src || twitchSeen.get(name);
       return httpsSrc(src) ? { name, src, p: "twitch" } : null;
     };
-    // until you've sent enough emotes: what chat uses (not Twitch's, those are often for subscribers only)
+    // after yours: what chat uses (not Twitch's, those are often for subscribers only), then the channel's and global
+    // emotes. Zero-width ones are left out, they only make sense on top of another emote.
     const filler = [...popular].filter(([, s]) => s.p !== "twitch").sort((a, b) => b[1].n - a[1].n).slice(0, 40)
       .map(([name, s]) => ({ name, p: s.p }));
+    for (const e of [...seven.channel.values(), ...seven.global.values()]) if (!e.z) filler.push({ name: e.n, p: providerOf(e) });
     return L.barEmotes({ stats, learn, favs, filler, usable, limit: BAR_SIZE, channel: C.currentChannel(), emoteOnly: emoteOnlyForMe() });
   }
 
@@ -701,13 +703,14 @@
     const chat = b && b.closest(".chat-input");
     const spot = chat || (b && b.closest(".chat-wysiwyg-input__box"));
     if (!spot) { if (bar) bar.remove(); return; }
-    // don't move buttons while you're pointing at them
-    if (!force && bar && bar.isConnected && bar.matches(":hover, :focus-within")) return;
+    // don't move buttons while you're pointing at them or have scrolled to some
+    if (!force && bar && bar.isConnected && (bar.scrollLeft > 0 || bar.matches(":hover, :focus-within"))) return;
     const items = barItems();
     if (!items.length) { if (bar) bar.remove(); return; }
     if (!bar) {
-      bar = el("div", { id: "tcw-emote-bar", class: "tcw-bar", role: "toolbar", "aria-label": "Your most-used emotes" });
+      bar = el("div", { id: "tcw-emote-bar", class: "tcw-bar", role: "toolbar", "aria-label": "Emotes" });
       bar.addEventListener("mousedown", (e) => e.preventDefault()); // keeps the cursor where it is in the chat box
+      bar.addEventListener("wheel", scrollBar, { passive: false });
       barSig = "";
     }
     if (chat) { if (chat.firstElementChild !== bar) chat.prepend(bar); }
@@ -716,13 +719,27 @@
     const sig = JSON.stringify([send, items]);
     if (sig === barSig) return;
     barSig = sig;
+    // buttons that stay are reused, so their images don't flicker
+    const old = new Map([...bar.children].map((b) => [b.tcwKey, b]));
     bar.replaceChildren(...items.map((e) => {
+      const key = JSON.stringify([send, e]);
+      if (old.has(key)) return old.get(key);
       const what = send ? "click to send, Shift+click to add" : "click to add, Shift+click to send";
       const btn = el("button", { type: "button", class: "tcw-bar-item", "aria-label": (send ? "Send " : "Add ") + e.name,
         title: e.name + (e.tag ? ` · ${e.tag}` : "") + ` · ${what}` }, emoteImg(e));
+      btn.tcwKey = key;
       btn.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); barClick(e, send !== ev.shiftKey); });
       return btn;
     }));
+    bar.scrollLeft = 0;
+  }
+
+  // A normal mouse wheel scrolls the bar sideways (touchpads already can).
+  function scrollBar(e) {
+    const bar = e.currentTarget;
+    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || bar.scrollWidth <= bar.clientWidth) return;
+    e.preventDefault();
+    bar.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 30 : e.deltaMode === 2 ? bar.clientWidth : 1);
   }
 
   async function barClick(e, send) {
