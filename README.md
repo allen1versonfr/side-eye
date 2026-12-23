@@ -138,6 +138,10 @@ Everything here can be turned on or off in **Settings** (search for it, or open 
 - **Highlight by badge**: broadcaster, moderators, VIPs, staff, subscribers, verified.
 - **Filters**: hide (or fade) messages containing certain words, or from certain people (bots).
 - **Timestamps**, text size, alternating backgrounds, lines between messages.
+- **See what a message is answering**: hover a Twitch reply, or a message that just tags someone (`@name lol no`), and the whole
+  original message pops up. Replies show the exact message. For tags, Twitch doesn't say which message is meant, so it shows the
+  likeliest one (by timing, shared words and who was already talking to whom), marked "Probably", plus other close matches.
+  It only knows messages sent while you had the channel open. Turn it off in Settings → Chat.
 - **Message details**: hover a message and hold Shift (or just hover, if you prefer) for the full text, exact time, badges,
   first-time chatter and deleted status.
 - **Hide shared chat**: during a Shared Chat, only show messages sent in the channel you're watching.

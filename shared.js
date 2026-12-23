@@ -90,6 +90,7 @@ var TCW = (() => {
     chatAltBg: false,          // alternating message backgrounds
     chatSeparators: false,     // thin line between messages
     hoverDetails: "shift",     // off | hover | shift  (message details popup)
+    replyHover: true,          // hover a reply or @mention to read the message it answers
     hideShared: false,         // hide messages from the other channels in a shared chat
     deletedMode: "show",       // twitch | show | strike | hide
     modNotices: true,          // show bans and timeouts in chat

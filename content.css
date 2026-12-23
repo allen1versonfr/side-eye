@@ -367,6 +367,23 @@ html.tw-root--theme-light .tcw-tb-btn { color: #0e0e10; }
 .tcw-md-row > div { flex: 1; min-width: 0; word-break: break-word; }
 .tcw-md-text { white-space: pre-wrap; }
 
+/* the message being answered (hover a reply or @mention) */
+.tcw-re, .tcw-re * { box-sizing: border-box; letter-spacing: normal; text-transform: none; text-shadow: none; }
+.tcw-re {
+  position: fixed; z-index: 2147483644; padding: 8px 10px; pointer-events: none; background: #18181b; color: #efeff1;
+  border: 1px solid #9147ff; border-radius: 10px; box-shadow: 0 10px 34px rgba(0, 0, 0, .55);
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: left; overflow-wrap: anywhere;
+}
+.tcw-re[hidden] { display: none; }
+.tcw-re-one + .tcw-re-one { margin-top: 8px; padding-top: 8px; border-top: 1px solid #2f2f35; }
+.tcw-re-head { color: #adadb8; font-size: 11px; }
+.tcw-re-head b { color: #efeff1; font-size: 12px; }
+.tcw-re-text { margin-top: 2px; }
+.tcw-re img { height: 24px; width: auto; vertical-align: middle; }
+.tcw-re-more { margin-top: 6px; color: #adadb8; font-size: 12px; }
+.tcw-re-more img { height: 18px; }
+.tcw-re-more div { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
 /* ---------- player: delay badge, audio button and panel, volume OSD ---------- */
 .tcw-watch.tcw-delay { cursor: pointer; background: rgba(0, 173, 3, .28); }
 .tcw-watch.tcw-delay.tcw-delay-mid { background: rgba(255, 179, 0, .32); }
