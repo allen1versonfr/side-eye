@@ -248,11 +248,7 @@
 
   // ---------- pairing rows with IRC messages ----------
 
-  function sameKey(a, b) {
-    if (!a || !b) return false;
-    if (a === b) return true;
-    return Math.min(a.length, b.length) >= 24 && (a.startsWith(b) || b.startsWith(a));
-  }
+  const sameKey = L.sameKey;
 
   function pair(line, d) {
     const key = L.msgKey(d.text);

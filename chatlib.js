@@ -77,6 +77,11 @@
         room: t["room-id"] || "", source: t["source-room-id"] || "",
         reply: t["reply-parent-user-login"] || ""
       };
+      if (ev.reply) {
+        ev.replyId = t["reply-parent-msg-id"] || "";
+        ev.replyName = t["reply-parent-display-name"] || ev.reply;
+        ev.replyText = t["reply-parent-msg-body"] || "";
+      }
       // a Hype Chat: a paid message Twitch pins to the top of chat
       if (t["pinned-chat-paid-amount"] && t["pinned-chat-paid-is-system-message"] !== "1") ev.paidPin = true;
       return ev;
@@ -273,6 +278,51 @@
       .trim()
       .toLowerCase()
       .slice(0, 120);
+  }
+
+  // Whether two msgKeys are the same message (one side may have been cut short).
+  function sameKey(a, b) {
+    if (!a || !b) return false;
+    if (a === b) return true;
+    return Math.min(a.length, b.length) >= 24 && (a.startsWith(b) || b.startsWith(a));
+  }
+
+  // ---------- which message is being answered ----------
+
+  // "@Bob, no way @amy" -> ["bob", "amy"]
+  function mentions(text) {
+    const out = new Set();
+    for (const m of String(text || "").matchAll(/(?<![a-z0-9_.])@([a-z0-9_]{1,25})(?![a-z0-9_])/gi)) out.add(m[1].toLowerCase());
+    return [...out];
+  }
+
+  const COMMON = new Set(("the and you your for are was were that this with have has had but not what who why how when where they them " +
+    "his her him she its just like dont don't can cant can't will would get got one all out about from there their then than been lol yes yeah").split(" "));
+
+  function replyWords(text) {
+    const plain = String(text || "").toLowerCase().replace(/@[a-z0-9_]+/g, " ");
+    return new Set((plain.match(/[\p{L}\p{N}'_]{3,}/gu) || []).filter((w) => !COMMON.has(w)));
+  }
+
+  // One person's earlier messages (oldest first), likeliest to be what `answer` is about first: { m, score }.
+  // Messages and answer: { t (ms), text, login, live }. Not live = loaded with the channel, so its real time is unknown.
+  function rankReplied(msgs, answer, maxAge = 15 * 60000) {
+    const words = replyWords(answer.text);
+    // nobody reads and answers a message instantly: about a second and a half plus typing time
+    const typing = 1.5 + Math.min(6, String(answer.text || "").length / 15);
+    return msgs.map((m, i) => {
+      const age = m.live ? (answer.t - m.t) / 1000 : (msgs.length - 1 - i) * 20 + 10;
+      let score = 1.5 * Math.pow(0.5, age / 60);
+      if (m.live && age < typing) score -= 1.2 * (1 - age / typing);
+      let shared = 0;
+      for (const w of replyWords(m.text)) if (words.has(w)) shared++;
+      score += Math.min(1.6, shared * 0.8);
+      const to = mentions(m.text);
+      if (to.includes(answer.login)) score += 0.9; // they were already talking to each other
+      else if (to.length) score -= 0.3;
+      return { m, score, age, i };
+    }).filter((x) => x.age * 1000 <= maxAge).sort((a, b) => b.score - a.score || b.i - a.i)
+      .map(({ m, score }) => ({ m, score }));
   }
 
   // ---------- emote spam detection ----------
@@ -779,7 +829,7 @@
   const API = {
     parseIrc, parseBadges, ircEvent, unescapeTag, sevenTvEmote, sevenTvSet,
     bttvEmote, ffzEmote, ffzSets, mergeEmotes, apply7tvChange, sevenEntitlement,
-    splitList, compileTerms, matchTerms, loginSet, msgKey, spamDetector, topEmotes, fmtDuration,
+    splitList, compileTerms, matchTerms, loginSet, msgKey, sameKey, mentions, rankReplied, spamDetector, topEmotes, fmtDuration,
     unmutePlaylist, learnRecord, barEmotes, CATCHUP, catchUpPlan, rankEmotes, LEVEL_PRESETS, LEVEL_TARGET, levelerStep, keepWorking, ttsText, pinKey, addPin, endPin,
     chatLinkPreview, draftImage, previewUrl, tiktokEmbed, redditEmbed
   };

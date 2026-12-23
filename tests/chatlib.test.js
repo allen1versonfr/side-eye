@@ -461,3 +461,29 @@ test("draftImage finds only direct image links in a message being typed", () => 
   assert.equal(L.draftImage("https://i.imgur.com/a.pn"), null);
   assert.equal(L.draftImage(""), null);
 });
+
+test("ircEvent carries the whole message a reply answers", () => {
+  const ev = L.ircEvent(L.parseIrc("@display-name=Bob;id=m2;reply-parent-display-name=Amy;reply-parent-msg-body=is\\sit\\sout\\:\\syes?;reply-parent-msg-id=m1;reply-parent-user-login=amy :bob!bob@bob.tmi.twitch.tv PRIVMSG #chan :@Amy yep"));
+  assert.deepEqual([ev.reply, ev.replyId, ev.replyName, ev.replyText], ["amy", "m1", "Amy", "is it out; yes?"]);
+  assert.equal("replyId" in L.ircEvent(L.parseIrc("@id=m3 :bob!bob@bob.tmi.twitch.tv PRIVMSG #chan :hi")), false);
+});
+
+test("mentions finds tagged names, not email addresses", () => {
+  assert.deepEqual(L.mentions("@Bob, no way (@amy_1) me@example.com @bob"), ["bob", "amy_1"]);
+  assert.deepEqual(L.mentions("no tags"), []);
+});
+
+test("rankReplied picks the message most likely being answered", () => {
+  const at = 1e12;
+  const msg = (secondsAgo, text, live = true) => ({ t: at - secondsAgo * 1000, text, live });
+  const best = (msgs, text) => (L.rankReplied(msgs, { t: at, login: "bob", text, live: true })[0] || { m: {} }).m.text;
+  // nothing else to go on: the latest one there was time to read
+  assert.equal(best([msg(90, "old one"), msg(12, "recent one")], "@amy lol no"), "recent one");
+  assert.equal(best([msg(15, "is this game good"), msg(0.5, "brb")], "@amy absolutely it is"), "is this game good");
+  // shared words and an ongoing conversation beat a newer message
+  assert.equal(best([msg(50, "elden ring is overrated"), msg(8, "what time is it")], "@amy elden ring is a masterpiece"), "elden ring is overrated");
+  assert.equal(best([msg(40, "@bob you never play support"), msg(15, "nice clip")], "@amy lies"), "@bob you never play support");
+  // too long ago to be about it; messages loaded with the channel have no real time, so order counts
+  assert.equal(best([msg(3600, "an hour ago")], "@amy what"), undefined);
+  assert.equal(best([msg(0, "first", false), msg(0, "second", false)], "@amy ok"), "second");
+});

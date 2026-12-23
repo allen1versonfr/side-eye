@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.19.0
+
+- **See what people are answering.** Hover a reply, or a message that just tags someone (`@name lol no`), and the whole original
+  message pops up. For replies it's the exact message. For tags it's the likeliest one, marked "Probably", because Twitch doesn't
+  say which message they meant. Turn it off in **Settings → Chat → Show what a message is answering**.
+
 ## 3.18.0
 
 - **The emote bar scrolls and holds many more emotes.** The row above the chat box now has up to 80 instead of 12: the ones you

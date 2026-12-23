@@ -131,7 +131,7 @@
     currentChannel: () => currentChannel(),
     myLogin: () => myLogin(),
     getAuthor: (line) => getAuthor(line),
-    getText: (line, display) => getText(line, display),
+    getText: (line, display, max) => getText(line, display, max),
     findChatRow: (node) => findChatRow(node),
     lines: () => tracked,
     loginOf: (line) => lineLogin.get(line),
@@ -229,7 +229,7 @@
     return out;
   }
 
-  function getText(line, display) {
+  function getText(line, display, max = 300) {
     const body = line.querySelector(BODY_SEL);
     let t = body ? readable(body) : "";
     if (!t.trim()) {
@@ -239,7 +239,7 @@
       const c = rest.indexOf(":");
       t = c >= 0 ? rest.slice(c + 1) : rest;
     }
-    return t.replace(/\s+/g, " ").trim().slice(0, 300);
+    return t.replace(/\s+/g, " ").trim().slice(0, max);
   }
 
   // ---------- highlighting ----------
