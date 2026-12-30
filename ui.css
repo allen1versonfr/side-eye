@@ -187,6 +187,7 @@ body.full .here-box { background: var(--panel2); }
 #hereCount { margin-left: auto; white-space: nowrap; }
 #hereName { width: 100%; }
 .here-result { margin-top: 8px; }
+#hereTrack { margin-top: 8px; }
 .here-result:empty { display: none; }
 .here { color: var(--muted); font-size: 12px; }
 .here::before, .here-result::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--muted); }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.21.0
+
+- **Viewer tracker, with everything from Viewer Metrics built in.** Press **Track viewers** in the People tab to open a page for the stream
+  you're on: every logged-in viewer it can find (search, sort, account age, bio), live graphs, an estimate of how many are
+  bots, how long people stay, and exports you can save and reopen.
+- **Who's here works in big chats too** while the tracker is running: it checks the names the tracker has found and says how many that is.
+- The tracker only runs while its tab is open. It uses a part of Twitch that isn't official, so Twitch could change or block it.
+- Based on [Viewer Metrics](https://github.com/viewermetrics/viewermetrics) (MIT license).
+
 ## 3.20.0
 
 - **See who's in the stream with you.** The People tab has a new **Who's here** box: type any Twitch name to check if they're in the

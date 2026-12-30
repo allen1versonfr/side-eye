@@ -203,6 +203,7 @@ setInterval(() => {
 // ---------- who's here (People tab) ----------
 
 // Is each of these people in the chat of the stream you're on? Answered from memory; no names are sent anywhere.
+// While the viewer tracker (viewermetrics/) runs on that channel, the names it has found count too: that's what covers big chats.
 async function whosHere(logins, wanted) {
   const channels = [...wantedChannels()];
   let channel = channels.includes(wanted) ? wanted : "";
@@ -216,14 +217,21 @@ async function whosHere(logins, wanted) {
     }
   }
   channel = channel || channels[0] || "";
-  const r = rosters.get(channel);
-  const out = { on: irc.enabled, channels, channel, ready: !!r, whole: false, size: 0, people: {} };
-  if (!r) return out;
+  const live = rosters.get(channel);
+  const session = typeof vmBackground === "object" ? vmBackground.trackingSessions.get(channel) : null;
+  const tracked = session ? session.data.viewers : null; // login -> { lastSeen, ... }, dropped once not seen for a few minutes
+  const out = { on: irc.enabled, channels, channel, ready: !!(live || tracked), whole: false, size: 0, people: {}, tracked: null };
+  if (tracked) out.tracked = { found: tracked.size, total: session.data.metadata.authenticatedCount || 0 };
+  if (!out.ready) return out;
+  const r = live || L.newRoster();
   const now = Date.now();
   out.whole = L.rosterWhole(r, now);
   out.size = out.whole ? r.members.size : r.chatted.size;
   for (const login of (Array.isArray(logins) ? logins : []).slice(0, 2000)) {
-    if (CH_RE.test(login)) out.people[login] = L.rosterFind(r, login, now, out.whole);
+    if (!CH_RE.test(login)) continue;
+    const p = L.rosterFind(r, login, now, out.whole);
+    if (p.s !== "here" && !out.whole && tracked && tracked.has(login)) p.s = "here";
+    out.people[login] = p;
   }
   return out;
 }
