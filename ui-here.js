@@ -12,7 +12,13 @@ function hereLogin() {
 function hereText(p) {
   if (p.s === "here") return p.t ? `Here now · wrote ${ago(p.t)}` : "Here now";
   if (p.s === "chatted") return `Wrote in chat ${ago(p.t)}`;
-  return p.s === "away" ? "Not in this chat" : "Can't tell: hasn't written anything yet";
+  if (p.s === "away") return "Not in this chat";
+  const t = hereUI.data && hereUI.data.tracked;
+  return t ? `Not found yet (${hereFound(t)})` : "Can't tell: hasn't written anything yet";
+}
+
+function hereFound(t) {
+  return t.total > t.found ? `${t.found.toLocaleString()} of ${t.total.toLocaleString()} names checked` : `${t.found.toLocaleString()} names checked`;
 }
 
 const hereYes = (p) => p.s === "here" || (p.s === "chatted" && Date.now() - p.t < 10 * 60000);
@@ -44,10 +50,14 @@ function paintHere() {
   }
   $("#hereName").disabled = !d.ready;
   $("#hereCount").textContent = d.ready && d.whole ? `${d.size.toLocaleString()} in chat` : "";
-  $("#hereNote").textContent = !d.on ? "Turn on Settings → Chat → Connect to chat directly to use this."
+  const track = $("#hereTrack");
+  track.hidden = !d.channel;
+  track.textContent = d.tracked ? "Show viewer tracker" : "Track viewers";
+  $("#hereNote").textContent = d.tracked && !d.whole ? `The viewer tracker is collecting names: ${hereFound(d.tracked)}. Keep its tab open.`
+    : !d.on ? "Turn on Settings → Chat → Connect to chat directly to use this."
     : !d.channel ? "Open a Twitch stream to see who's in its chat."
     : !d.ready ? "Connecting to chat…"
-    : !d.whole ? "Twitch isn't sharing the full list for this chat (it doesn't above about 1,000 people), so only people who have written something show up."
+    : !d.whole ? "Twitch isn't sharing the full list for this chat (it doesn't above about 1,000 people), so only people who have written something show up. Press Track viewers to look for everyone else."
     : "";
 
   const login = hereLogin();
@@ -72,6 +82,13 @@ async function refreshHere() {
 
 $("#hereName").addEventListener("input", refreshHere);
 $("#herePick").addEventListener("change", (e) => { hereUI.pick = e.target.value; refreshHere(); });
+$("#hereTrack").addEventListener("click", async () => {
+  const channel = hereUI.data && hereUI.data.channel;
+  if (!channel) return;
+  const r = await send("OPEN_TRACKING_PAGE", { channelName: channel }).catch(() => null);
+  if (!r || !r.success) $("#hereNote").textContent = "Couldn't open the viewer tracker. Try again.";
+  else if (isPopup) window.close();
+});
 for (const b of $$("[data-tab='people']")) b.addEventListener("click", () => setTimeout(refreshHere, 0));
 setInterval(refreshHere, HERE_EVERY);
 setTimeout(refreshHere, 100);

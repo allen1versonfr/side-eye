@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Side Eye",
-  "version": "3.20.0",
+  "version": "3.21.0",
   "description": "Watchlist alerts, 7TV emotes, emote menu, highlights, filters, deleted-message recovery, moderation tools, VOD unmute and auto-claim for Twitch chat.",
   "icons": {
     "48": "icons/icon-48.png",
@@ -47,7 +47,11 @@
       "background.js",
       "bg-chat.js",
       "bg-emotes.js",
-      "bg-vod.js"
+      "bg-vod.js",
+      "viewermetrics/shared/side-eye.js",
+      "viewermetrics/background/timeout-utils.js",
+      "viewermetrics/background/api-manager.js",
+      "viewermetrics/background/background.js"
     ]
   },
   "content_scripts": [
