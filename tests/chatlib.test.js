@@ -487,3 +487,38 @@ test("rankReplied picks the message most likely being answered", () => {
   assert.equal(best([msg(3600, "an hour ago")], "@amy what"), undefined);
   assert.equal(best([msg(0, "first", false), msg(0, "second", false)], "@amy ok"), "second");
 });
+
+test("who's here: a listed chat gives a real yes or no", () => {
+  const r = L.newRoster();
+  const feed = (line, now) => L.rosterApply(r, L.parseIrc(line), "justinfan123", now);
+  feed(":justinfan123.tmi.twitch.tv 353 justinfan123 = #chan :alice bob justinfan123", 0);
+  feed(":justinfan123.tmi.twitch.tv 353 justinfan123 = #chan :justinfan9", 0);
+  feed(":carol!carol@carol.tmi.twitch.tv JOIN #chan", 0);
+  feed(":bob!bob@bob.tmi.twitch.tv PART #chan", 0);
+  assert.equal(L.rosterWhole(r, 0), true);
+  assert.deepEqual([...r.members], ["alice", "justinfan9", "carol"]);
+  assert.equal(L.rosterFind(r, "alice", 0).s, "here");
+  assert.equal(L.rosterFind(r, "bob", 0).s, "away");
+  feed(":dave!dave@dave.tmi.twitch.tv PRIVMSG #chan :hi", 5); // wrote before Twitch announced the join
+  assert.deepEqual(L.rosterFind(r, "dave", 6), { s: "chatted", t: 5 });
+});
+
+test("who's here: a chat Twitch won't list never says someone is away", () => {
+  const r = L.newRoster();
+  const feed = (line, now) => L.rosterApply(r, L.parseIrc(line), "justinfan123", now);
+  feed(":justinfan123.tmi.twitch.tv 353 justinfan123 = #big :justinfan123", 0);
+  assert.equal(L.rosterFind(r, "alice", 0).s, "unknown");
+  feed(":alice!alice@alice.tmi.twitch.tv PRIVMSG #big :hi", 10);
+  assert.deepEqual(L.rosterFind(r, "alice", 20), { s: "chatted", t: 10 });
+  feed("@room-id=1;source-room-id=2 :eve!eve@eve.tmi.twitch.tv PRIVMSG #big :from another channel", 10);
+  assert.equal(L.rosterFind(r, "eve", 20).s, "unknown");
+});
+
+test("who's here: a list that stopped updating isn't trusted", () => {
+  const r = L.newRoster();
+  L.rosterApply(r, L.parseIrc(":x 353 me = #chan :alice"), "me", 0);
+  for (let i = 0; i < 5; i++) L.rosterApply(r, L.parseIrc(`:new${i}!n@n PRIVMSG #chan :hi`), "me", 0);
+  assert.equal(L.rosterWhole(r, 1000), true); // could just be lag
+  assert.equal(L.rosterWhole(r, 61000), false);
+  assert.equal(L.rosterFind(r, "zoe", 61000).s, "unknown");
+});

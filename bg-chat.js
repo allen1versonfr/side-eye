@@ -28,6 +28,8 @@ function wantedChannels() {
   return out;
 }
 
+const rosters = new Map(); // channel -> who's in that chat (TCWChatLib.newRoster), only while joined, never stored
+
 const emoteOnly = new Map(); // channel -> true/false, from the chat room's state
 
 function deliver(channel, ev) {
@@ -64,6 +66,7 @@ browser.tabs.onRemoved.addListener(unsubscribeTab);
 const irc = {
   ws: null,
   ready: false,
+  nick: "",
   joined: new Set(),
   retry: 0,
   timer: 0,
@@ -93,11 +96,13 @@ const irc = {
     this.ws = ws;
     this.ready = false;
     this.joined = new Set();
+    rosters.clear();
+    this.nick = "justinfan" + (10000 + Math.floor(Math.random() * 80000));
     ws.onopen = () => {
       this.lastData = Date.now();
-      ws.send("CAP REQ :twitch.tv/tags twitch.tv/commands");
+      ws.send("CAP REQ :twitch.tv/tags twitch.tv/commands twitch.tv/membership");
       ws.send("PASS SCHMOOPIIE");
-      ws.send("NICK justinfan" + (10000 + Math.floor(Math.random() * 80000)));
+      ws.send("NICK " + this.nick);
     };
     ws.onmessage = (e) => {
       this.lastData = Date.now();
@@ -108,6 +113,7 @@ const irc = {
       this.ws = null;
       this.ready = false;
       this.joined.clear();
+      rosters.clear();
       this.later();
     };
     ws.onerror = () => { try { ws.close(); } catch (err) { /* already closed */ } };
@@ -125,6 +131,7 @@ const irc = {
     this.ws = null;
     this.ready = false;
     this.joined.clear();
+    rosters.clear();
     if (ws) try { ws.close(); } catch (e) { /* ignore */ }
   },
 
@@ -143,11 +150,29 @@ const irc = {
         this.sync();
         return;
       case "JOIN":
-        if (m.nick.startsWith("justinfan")) this.joined.add(String(m.params[0]).slice(1));
+      case "PART": {
+        const ch = String(m.params[0]).slice(1).toLowerCase();
+        if (m.nick !== this.nick) { // a viewer
+          if (rosters.has(ch)) L.rosterApply(rosters.get(ch), m, this.nick);
+        } else if (m.command === "JOIN") {
+          this.joined.add(ch);
+          rosters.set(ch, L.newRoster());
+        } else {
+          this.joined.delete(ch);
+          rosters.delete(ch);
+        }
         return;
-      case "PART":
-        if (m.nick.startsWith("justinfan")) this.joined.delete(String(m.params[0]).slice(1));
+      }
+      case "353": {
+        const r = rosters.get(String(m.params[2]).slice(1).toLowerCase());
+        if (r) L.rosterApply(r, m, this.nick);
         return;
+      }
+      case "PRIVMSG": {
+        const r = rosters.get(String(m.params[0]).slice(1).toLowerCase());
+        if (r) L.rosterApply(r, m, this.nick);
+        break;
+      }
       case "RECONNECT":
         try { this.ws.close(); } catch (e) { /* ignore */ }
         return;
@@ -174,6 +199,34 @@ setInterval(() => {
   }
   irc.sync();
 }, 60000);
+
+// ---------- who's here (People tab) ----------
+
+// Is each of these people in the chat of the stream you're on? Answered from memory; no names are sent anywhere.
+async function whosHere(logins, wanted) {
+  const channels = [...wantedChannels()];
+  let channel = channels.includes(wanted) ? wanted : "";
+  if (!channel && channels.length > 1) {
+    // the Twitch tab in front, or else the one looked at last
+    const tabs = await browser.tabs.query({ url: "*://*.twitch.tv/*" }).catch(() => []);
+    tabs.sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0));
+    for (const tab of tabs) {
+      const sub = [...chatSubs.values()].find((s) => s.tabId === tab.id && channels.includes(s.channel));
+      if (sub) { channel = sub.channel; break; }
+    }
+  }
+  channel = channel || channels[0] || "";
+  const r = rosters.get(channel);
+  const out = { on: irc.enabled, channels, channel, ready: !!r, whole: false, size: 0, people: {} };
+  if (!r) return out;
+  const now = Date.now();
+  out.whole = L.rosterWhole(r, now);
+  out.size = out.whole ? r.members.size : r.chatted.size;
+  for (const login of (Array.isArray(logins) ? logins : []).slice(0, 2000)) {
+    if (CH_RE.test(login)) out.people[login] = L.rosterFind(r, login, now, out.whole);
+  }
+  return out;
+}
 
 // ---------- moderation log ----------
 
@@ -412,6 +465,8 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       if (sender.tab) chatSubs.delete(`${sender.tab.id}:${sender.frameId || 0}`);
       irc.sync();
       return;
+    case "here:get":
+      return whosHere(msg.logins, msg.channel);
     case "irc:state":
       return Promise.resolve({ connected: !!irc.ready, channels: [...irc.joined] });
     case "emotes:used":
