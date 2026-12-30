@@ -826,7 +826,53 @@
     return Math.round(sec / 86400) + "d";
   }
 
+  // ---------- who's in chat ----------
+  // Twitch's chat server lists everyone connected to a chat (353), then who joins and leaves, but only for chats of
+  // up to about 1,000 people. In bigger ones it lists nobody, so all we can go by is who has written something.
+
+  const ROSTER = { chatters: 20000, lagMs: 60000, strays: 5 };
+
+  function newRoster() {
+    return { members: new Set(), chatted: new Map() }; // login; login -> time of last message
+  }
+
+  // Applies one parsed IRC line. `self` is our own anonymous nick, which isn't a viewer.
+  function rosterApply(r, m, self, now = Date.now()) {
+    if (m.command === "353") {
+      for (const n of String(m.params[m.params.length - 1] || "").toLowerCase().split(/\s+/)) if (n && n !== self) r.members.add(n);
+    } else if (m.command === "JOIN") {
+      if (m.nick && m.nick !== self) r.members.add(m.nick);
+    } else if (m.command === "PART") {
+      r.members.delete(m.nick);
+      r.chatted.delete(m.nick);
+    } else if (m.command === "PRIVMSG" && m.nick) {
+      const src = m.tags["source-room-id"];
+      if (src && src !== m.tags["room-id"]) return; // shared chat: written in another channel
+      r.chatted.delete(m.nick);
+      r.chatted.set(m.nick, now); // newest last
+      if (r.chatted.size > ROSTER.chatters) r.chatted.delete(r.chatted.keys().next().value);
+    }
+  }
+
+  // Do we have the full list? Not if Twitch sent none, or if several people wrote a while ago without ever being
+  // listed (the chat outgrew the limit, and Twitch stopped sending updates).
+  function rosterWhole(r, now = Date.now()) {
+    if (!r.members.size) return false;
+    let strays = 0;
+    for (const [login, t] of r.chatted) if (now - t > ROSTER.lagMs && !r.members.has(login) && ++strays >= ROSTER.strays) return false;
+    return true;
+  }
+
+  // -> { s: "here" | "chatted" | "away" | "unknown", t: time of their last message or 0 }
+  function rosterFind(r, login, now = Date.now(), whole = rosterWhole(r, now)) {
+    const t = r.chatted.get(login) || 0;
+    if (whole && r.members.has(login)) return { s: "here", t };
+    if (t) return { s: "chatted", t };
+    return { s: whole ? "away" : "unknown", t: 0 };
+  }
+
   const API = {
+    newRoster, rosterApply, rosterWhole, rosterFind,
     parseIrc, parseBadges, ircEvent, unescapeTag, sevenTvEmote, sevenTvSet,
     bttvEmote, ffzEmote, ffzSets, mergeEmotes, apply7tvChange, sevenEntitlement,
     splitList, compileTerms, matchTerms, loginSet, msgKey, sameKey, mentions, rankReplied, spamDetector, topEmotes, fmtDuration,

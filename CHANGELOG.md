@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.20.0
+
+- **See who's in the stream with you.** The People tab has a new **Who's here** box: type any Twitch name to check if they're in the
+  chat of the stream you have open. People on your watchlist get a green dot when they're there.
+- It uses Twitch's own list, which covers chats of up to about 1,000 people. Twitch doesn't share the list for bigger chats, so there
+  you'll see who has written something since you opened the stream.
+- Nothing extra to turn on, and the names you check never leave your computer.
+
 ## 3.19.0
 
 - **See what people are answering.** Hover a reply, or a message that just tags someone (`@name lol no`), and the whole original

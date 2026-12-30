@@ -146,7 +146,8 @@ function personCard(u) {
     color,
     h("div", { class: "who" },
       h("div", { class: "name", title: u.name }, u.name),
-      h("div", { class: "meta" }, metaText(u))
+      h("div", { class: "meta" }, metaText(u)),
+      h("div", { class: "here", "data-here": u.login, hidden: true })
     ),
     h("button", {
       type: "button", class: "btn ghost small vip-toggle", title: "Show this person's messages over the stream",
@@ -221,6 +222,7 @@ function renderPeople() {
     return;
   }
   $("#people").replaceChildren(...list.map(personCard));
+  if (typeof paintHere === "function") paintHere(); // ui-here.js loads after this file
 }
 
 // ---------- activity ----------

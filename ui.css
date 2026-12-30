@@ -179,6 +179,19 @@ input:focus, select:focus, textarea:focus, button:focus-visible {
   background: #5c16c5;
   border-color: #9147ff;
 }
+.here-box { margin-top: 10px; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+body.full .here-box { background: var(--panel2); }
+.here-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; min-width: 0; }
+.here-head .chan { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.here-head select { padding: 2px 6px; max-width: 170px; }
+#hereCount { margin-left: auto; white-space: nowrap; }
+#hereName { width: 100%; }
+.here-result { margin-top: 8px; }
+.here-result:empty { display: none; }
+.here { color: var(--muted); font-size: 12px; }
+.here::before, .here-result::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--muted); }
+.here.yes, .here-result.yes { color: var(--ok); }
+.here.yes::before, .here-result.yes::before { background: var(--ok); }
 .muted { color: var(--muted); font-size: 12px; }
 .list { display: flex; flex-direction: column; gap: 6px; }
 

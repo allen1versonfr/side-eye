@@ -33,6 +33,17 @@
         <button type="submit" class="btn primary">Add</button>
       </form>
       <div id="addMsg" class="hint" role="status"></div>
+      <div id="hereBox" class="here-box">
+        <div class="here-head">
+          <b>Who's here</b>
+          <span id="hereChannel" class="chan"></span>
+          <select id="herePick" aria-label="Which stream to check" hidden></select>
+          <span id="hereCount" class="muted"></span>
+        </div>
+        <input id="hereName" type="search" placeholder="Is someone in this chat? Type their name" aria-label="Check if someone is in this chat" spellcheck="false" autocomplete="off">
+        <div id="hereResult" class="here-result" role="status"></div>
+        <div id="hereNote" class="hint"></div>
+      </div>
       <div class="list-tools">
         <input id="filter" type="search" placeholder="Search watchlist">
         <button id="fixDuplicateColors" type="button" class="btn ghost small">Fix duplicate colors</button>
@@ -293,7 +304,7 @@
 
       <div class="group" data-cat="chat">
         <h2>Connection</h2>
-        <div class="opt"><span class="lbl">Connect to chat directly<small>A read-only, logged-out connection to Twitch chat (like a signed-out viewer). Needed for deleted-message recovery, ban/timeout lines, the moderation log, first-time chatter marks and shared-chat hiding.</small></span>
+        <div class="opt"><span class="lbl">Connect to chat directly<small>A read-only, logged-out connection to Twitch chat (like a signed-out viewer). Needed for deleted-message recovery, ban/timeout lines, the moderation log, first-time chatter marks, shared-chat hiding and Who's here.</small></span>
           <span class="switch"><input type="checkbox" data-setting="ircOn"><span></span></span></div>
       </div>
 
@@ -544,6 +555,7 @@
 <script src="paints.js"></script>
 <script src="chatlib.js"></script>
 <script src="ui.js"></script>
+<script src="ui-here.js"></script>
 <script src="ui-settings.js"></script>
 <script src="ui-pins.js"></script>
 <script src="ui-paints.js"></script>

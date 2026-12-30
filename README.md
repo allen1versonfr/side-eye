@@ -29,6 +29,8 @@ It updates itself when a new release comes out. Needs Firefox 140 or newer.
 ## Features
 
 - **Watchlist**: add usernames, pick a highlight color, pause or remove people. Each person can have their own sound and a note.
+- **Who's here**: type any name in the People tab to check if they're in the chat of the stream you have open. Watchlist people get a
+  green dot. See [Who's here](#whos-here).
 - **Alerts**: 5 sounds, volume, cooldown per person, desktop notifications, and a flashing tab title when Twitch is in the background.
 - **Profile card**: click any name (or @mention) in chat to see their recent messages, then watch them, jump to a message, or open Twitch's own card.
 - **Jump to message**: click a message in the Activity tab, a profile card, or a desktop notification to scroll chat to it.
@@ -176,9 +178,21 @@ Everything here can be turned on or off in **Settings** (search for it, or open 
 
 **How it knows about deleted messages and bans:** the add-on opens its own read-only, logged-out connection to Twitch chat
 (the same kind a signed-out viewer uses) for the channels you have open. You can turn it off under Settings → Chat → Connection;
-deleted-message recovery, ban/timeout lines, the moderation log, first-time chatter marks and shared-chat hiding then stop working.
+deleted-message recovery, ban/timeout lines, the moderation log, first-time chatter marks, shared-chat hiding and Who's here then stop working.
 
 Twitch changes its page from time to time. If a chat tool stops working after a Twitch update, the rest of the add-on keeps working.
+
+## Who's here
+
+The box at the top of the **People** tab answers "is this person in the stream I'm watching?", for anyone on your watchlist or any name you type.
+If you have several streams open, pick which one to check.
+
+- **Up to about 1,000 people in chat**: Twitch's chat server sends the full list, so you get a real yes or no. People joining and leaving
+  can take a minute or so to show.
+- **Bigger chats**: Twitch doesn't send the list. You only see people who have written something since you opened the stream; for anyone
+  else it says it can't tell.
+- The list is of people connected to **chat**. Someone watching logged out, or with chat closed, isn't on it.
+- It needs **Connect to chat directly** (Settings → Chat). The list is kept in memory only while the stream is open.
 
 ## Watch time
 
@@ -226,7 +240,7 @@ The add-on reads chat on twitch.tv pages and keeps everything in your browser. T
 - **Firefox Sync** (if you're signed in to Firefox with Add-ons sync on): your watchlist and settings. You can turn it off in Settings.
 - **Publishing a paint**: your Twitch user ID, username and that one paint go to the paint server. Unpublish any time.
 - **Show other people's paints** (off until you turn it on): the usernames you see in chat are sent to the paint server so it can look up their paints. Nothing else is sent: no messages, cookies or account info.
-- **Connect to chat directly** (Settings → Chat, on by default): a logged-out, read-only connection to Twitch's chat server (`irc-ws.chat.twitch.tv`) joins the channels you have open. It never signs in and never sends messages.
+- **Connect to chat directly** (Settings → Chat, on by default): a logged-out, read-only connection to Twitch's chat server (`irc-ws.chat.twitch.tv`) joins the channels you have open. It never signs in and never sends messages. Twitch also sends it the list of who's in chat, for Who's here; the names you check are looked up on your computer and not sent.
 - **7TV, BTTV and FFZ emotes** (Settings → Emotes, each on by default and each can be turned off): the channel's Twitch user ID is looked up from Twitch and sent to 7TV (`7tv.io`), BetterTTV (`api.betterttv.net`) and FrankerFaceZ (`api.frankerfacez.com`) to get its emote lists. Emote images load from their servers.
 - **Live emote updates and personal emotes** (on by default): the add-on keeps a connection to 7TV's event service (`events.7tv.io`) and BetterTTV's (`sockets.betterttv.net`) for the channels you have open, telling them only which channel it's watching. Nothing about you is sent.
 - **Image and link previews**: pictures and embeds load from the site they're on, so that site sees your IP address, as if you'd opened the link. This includes
