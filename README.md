@@ -185,13 +185,12 @@ Twitch changes its page from time to time. If a chat tool stops working after a 
 
 ## Who's here
 
-Answers "are my people in the stream I'm watching?". The **Who's watching** box under the stream on Twitch shows everyone on your watchlist:
-watching now, left, or not there. Type any other name to check it or add it. The top of the **People** tab has the same check.
-When someone on your watchlist turns up, you get a message on the page and a sound (People → **Tell me when they show up**).
+Answers "are my people in the stream I'm watching?". Open the **People** tab: everyone on your watchlist who is watching gets a green
+label, and the box at the top checks any other name. When someone on your watchlist turns up, you get a message on the page and a sound (People → **Tell me when they show up**).
 
 - **Up to about 1,000 people in chat**: Twitch's chat server sends the full list, so you get a real yes or no. People joining and leaving
   can take a minute or so to show.
-- **Bigger chats**: Twitch doesn't send the list. Press **Look for my people** in the box (once; it stays on) and Side Eye asks
+- **Bigger chats**: Twitch doesn't send the list. Turn on **Look for my people** in the People tab (once; it stays on) and Side Eye asks
   Twitch for 100 random viewers at a time, over and over, up to 300 times a minute. It says how much of the search is done, and only
   says "not watching" when there's less than about a 1 in 200 chance it missed them. That takes about 2 minutes in a chat of 10,000
   and longer in bigger ones. Someone who has just arrived takes a while to be noticed too.
@@ -201,7 +200,7 @@ When someone on your watchlist turns up, you get a message on the page and a sou
 
 ## Viewer tracker
 
-Press **All viewers** in the box under the stream, or **Track viewers** in the People tab. It opens a page for the stream you're on, built from
+Press **Track viewers** in the People tab. It opens a page for the stream you're on, built from
 [Viewer Metrics](https://github.com/viewermetrics/viewermetrics) (MIT license, see `viewermetrics/SOURCE.txt` for what was changed):
 
 - **Viewers**: everyone found so far, with search, sorting, account creation date, time in the stream and bio. Click someone for their details. (Twitch says how many
