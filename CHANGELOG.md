@@ -2,8 +2,14 @@
 
 ## 3.22.0
 
-- **Viewer Metrics' panel is on the Twitch page now**, right under the stream. Type a name to see if they're watching, or press
-  **Start tracking** to open the tracker. Turn it off in the People tab: **Viewer panel under the stream**.
+- **See which of your people are watching, right on the Twitch page.** A new **Who's watching** box under the stream shows everyone on
+  your watchlist: watching now, left, or not there. Type any other name to check them or add them.
+- **Get told when they show up.** You get a message and a sound when someone on your watchlist is in the stream you're watching. Turn it
+  off in the People tab: **Tell me when they show up**.
+- **Works in big chats without an extra tab.** Twitch only lists chats of up to about 1,000 people. Press **Look for my people** once and
+  Side Eye keeps searching bigger ones in the background, and says how sure it is while it looks. It's off until you press it, because
+  it uses a part of Twitch that isn't official.
+- **All viewers** in the box opens the full viewer tracker.
 - **Full speed**: a new switch in the tracker's Settings runs it as fast as the original Viewer Metrics (5,000 requests a minute instead
   of 900), for very big streams. It's off by default because Twitch is more likely to block you for a while with it on.
 - **Who's here** works with the tracker even when **Connect to chat directly** is off.

@@ -12,7 +12,8 @@ function hereLogin() {
 function hereText(p) {
   if (p.s === "here") return p.t ? `Here now · wrote ${ago(p.t)}` : "Here now";
   if (p.s === "chatted") return `Wrote in chat ${ago(p.t)}`;
-  if (p.s === "away") return "Not in this chat";
+  if (p.s === "away") return p.left ? `Left about ${ago(p.left)}` : "Not in this chat";
+  if (p.sure !== undefined) return `Still looking (${Math.floor(p.sure * 100)}% checked)`;
   const t = hereUI.data && hereUI.data.tracked;
   return t ? `Not found yet (${hereFound(t)})` : "Can't tell: hasn't written anything yet";
 }
@@ -57,7 +58,8 @@ function paintHere() {
     : !d.on ? "Turn on Settings → Chat → Connect to chat directly to use this."
     : !d.channel ? "Open a Twitch stream to see who's in its chat."
     : !d.ready ? "Connecting to chat…"
-    : !d.whole ? "Twitch isn't sharing the full list for this chat (it doesn't above about 1,000 people), so only people who have written something show up. Press Track viewers to look for everyone else."
+    : !d.whole ? "Twitch isn't sharing the full list for this chat (it doesn't above about 1,000 people), so only people who have written something show up. "
+      + (d.finder && d.finder.on ? "Side Eye is looking for everyone on your watchlist." : "Turn on Look for my people below to find the rest.")
     : "";
 
   const login = hereLogin();

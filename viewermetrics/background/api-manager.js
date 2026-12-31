@@ -243,6 +243,7 @@ class ApiManager {
         }
       }
 
+      if (data && this.onViewerList) this.onViewerList(channelName, viewers, totalAuthenticatedCount); // bg-finder.js
       return { viewers, totalAuthenticatedCount };
     } catch (error) {
       console.error('Error fetching viewer list:', error);

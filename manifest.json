@@ -51,7 +51,8 @@
       "viewermetrics/shared/side-eye.js",
       "viewermetrics/background/timeout-utils.js",
       "viewermetrics/background/api-manager.js",
-      "viewermetrics/background/background.js"
+      "viewermetrics/background/background.js",
+      "bg-finder.js"
     ]
   },
   "content_scripts": [

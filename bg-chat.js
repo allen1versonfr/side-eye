@@ -206,7 +206,7 @@ setInterval(() => {
 // While the viewer tracker (viewermetrics/) runs on that channel, the names it has found count too: that's what covers big chats.
 async function whosHere(logins, wanted) {
   const sessions = typeof vmBackground === "object" ? vmBackground.trackingSessions : new Map();
-  const channels = [...new Set([...wantedChannels(), ...sessions.keys()])];
+  const channels = [...new Set([...wantedChannels(), ...sessions.keys(), ...finders.keys()])];
   if (CH_RE.test(wanted) && !channels.includes(wanted)) channels.push(wanted);
   let channel = channels.includes(wanted) ? wanted : "";
   if (!channel && channels.length > 1) {
@@ -220,19 +220,30 @@ async function whosHere(logins, wanted) {
   }
   channel = channel || channels[0] || "";
   const live = rosters.get(channel);
+  const now = Date.now();
   const session = sessions.get(channel);
+  const finder = finders.get(channel); // bg-finder.js
   const tracked = session ? session.data.viewers : null; // login -> { lastSeen, ... }, dropped once not seen for a few minutes
-  const out = { on: irc.enabled, channels, channel, ready: !!(live || tracked), whole: false, size: 0, people: {}, tracked: null };
+  const out = { on: irc.enabled, channels, channel, ready: !!(live || tracked || (finder && finder.f.calls)), whole: false, size: 0, people: {}, tracked: null, finder: null, big: !!finder && now - finder.since > FIND.wait };
+  if (finder) out.finder = { on: finder.on, blocked: finder.fails >= 3, total: finder.f.total, found: finder.f.seen.size };
   if (tracked) out.tracked = { found: tracked.size, total: session.data.metadata.authenticatedCount || 0 };
   if (!out.ready) return out;
   const r = live || L.newRoster();
-  const now = Date.now();
   out.whole = L.rosterWhole(r, now);
+  out.big = !out.whole && (!finder || !irc.enabled || now - finder.since > FIND.wait); // Twitch had its chance to send the list
   out.size = out.whole ? r.members.size : r.chatted.size;
   for (const login of (Array.isArray(logins) ? logins : []).slice(0, 2000)) {
     if (!CH_RE.test(login)) continue;
     const p = L.rosterFind(r, login, now, out.whole);
     if (p.s !== "here" && !out.whole && tracked && tracked.has(login)) p.s = "here";
+    if (p.s !== "here" && !out.whole && finder && finder.f.calls) {
+      const q = L.finderFind(finder.f, login);
+      if (q.s === "here") p.s = "here";
+      else if (q.s === "unknown") p.sure = q.sure;
+      else if (now - p.t > 10 * 60000) p.s = "away";
+    }
+    const left = finder && finder.left.get(login);
+    if (left && p.s === "away") p.left = left;
     out.people[login] = p;
   }
   return out;
@@ -476,6 +487,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       irc.sync();
       return;
     case "here:get":
+      if (sender.tab && msg.watching) finderTouch(msg.channel, sender.tab.id, msg.asking === true);
       return whosHere(msg.logins, msg.channel);
     case "vm:open": // from the panel under the stream; Viewer Metrics itself only listens to extension pages
       if (!CH_RE.test(msg.channel)) return Promise.resolve({ success: false });

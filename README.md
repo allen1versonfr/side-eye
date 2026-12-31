@@ -185,19 +185,23 @@ Twitch changes its page from time to time. If a chat tool stops working after a 
 
 ## Who's here
 
-The box at the top of the **People** tab answers "is this person in the stream I'm watching?", for anyone on your watchlist or any name you type.
-If you have several streams open, pick which one to check.
+Answers "are my people in the stream I'm watching?". The **Who's watching** box under the stream on Twitch shows everyone on your watchlist:
+watching now, left, or not there. Type any other name to check it or add it. The top of the **People** tab has the same check.
+When someone on your watchlist turns up, you get a message on the page and a sound (People → **Tell me when they show up**).
 
 - **Up to about 1,000 people in chat**: Twitch's chat server sends the full list, so you get a real yes or no. People joining and leaving
   can take a minute or so to show.
-- **Bigger chats**: Twitch doesn't send the list. You only see people who have written something since you opened the stream; for anyone
-  else it says it can't tell. Press **Track viewers** to start the [viewer tracker](#viewer-tracker), which looks for the rest.
-- The list is of people connected to **chat**. Someone watching logged out, or with chat closed, isn't on it.
-- Without the tracker it needs **Connect to chat directly** (Settings → Chat). The list is kept in memory only while the stream is open.
+- **Bigger chats**: Twitch doesn't send the list. Press **Look for my people** in the box (once; it stays on) and Side Eye asks
+  Twitch for 100 random viewers at a time, over and over, up to 300 times a minute. It says how much of the search is done, and only
+  says "not watching" when there's less than about a 1 in 200 chance it missed them. That takes about 2 minutes in a chat of 10,000
+  and longer in bigger ones. Someone who has just arrived takes a while to be noticed too.
+- **Look for my people** uses a part of Twitch that isn't official, the same one as the [viewer tracker](#viewer-tracker), so it's off until you turn it on.
+- The list is of people who are logged in and connected to **chat**. Someone watching logged out, or with chat closed, isn't on it.
+- Nothing is saved: the lists are kept in memory only while the stream is open.
 
 ## Viewer tracker
 
-Press **Start tracking** in the panel under the stream, or **Track viewers** in the People tab. It opens a page for the stream you're on, built from
+Press **All viewers** in the box under the stream, or **Track viewers** in the People tab. It opens a page for the stream you're on, built from
 [Viewer Metrics](https://github.com/viewermetrics/viewermetrics) (MIT license, see `viewermetrics/SOURCE.txt` for what was changed):
 
 - **Viewers**: everyone found so far, with search, sorting, account creation date, time in the stream and bio. Click someone for their details. (Twitch says how many
@@ -263,7 +267,7 @@ The add-on reads chat on twitch.tv pages and keeps everything in your browser. T
 - **Publishing a paint**: your Twitch user ID, username and that one paint go to the paint server. Unpublish any time.
 - **Show other people's paints** (off until you turn it on): the usernames you see in chat are sent to the paint server so it can look up their paints. Nothing else is sent: no messages, cookies or account info.
 - **Connect to chat directly** (Settings → Chat, on by default): a logged-out, read-only connection to Twitch's chat server (`irc-ws.chat.twitch.tv`) joins the channels you have open. It never signs in and never sends messages. Twitch also sends it the list of who's in chat, for Who's here; the names you check are looked up on your computer and not sent.
-- **Viewer tracker** (only while its tab is open): asks Twitch (`gql.twitch.tv`), logged out, for the channel's viewers and their public profiles. Nothing goes anywhere else.
+- **Look for my people** (off by default) and the **viewer tracker** (only while its tab is open): ask Twitch (`gql.twitch.tv`), logged out, for the channel's viewers and their public profiles. Nothing goes anywhere else.
 - **7TV, BTTV and FFZ emotes** (Settings → Emotes, each on by default and each can be turned off): the channel's Twitch user ID is looked up from Twitch and sent to 7TV (`7tv.io`), BetterTTV (`api.betterttv.net`) and FrankerFaceZ (`api.frankerfacez.com`) to get its emote lists. Emote images load from their servers.
 - **Live emote updates and personal emotes** (on by default): the add-on keeps a connection to 7TV's event service (`events.7tv.io`) and BetterTTV's (`sockets.betterttv.net`) for the channels you have open, telling them only which channel it's watching. Nothing about you is sent.
 - **Image and link previews**: pictures and embeds load from the site they're on, so that site sees your IP address, as if you'd opened the link. This includes

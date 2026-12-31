@@ -871,7 +871,48 @@
     return { s: whole ? "away" : "unknown", t: 0 };
   }
 
+  // Finding particular people in a chat too big for Twitch to list. Twitch hands out 100 random names per call, so after enough
+  // calls without someone we can say how likely it is that they aren't there.
+  const FINDER = { per: 100, gone: 0.005, keep: 60000 };
+
+  function newFinder() {
+    return { calls: 0, total: 0, seen: new Map() }; // login -> { n: call it was last in, t: when }
+  }
+
+  function finderAdd(f, logins, total, now = Date.now()) {
+    f.calls++;
+    f.total = total;
+    for (const l of logins) {
+      f.seen.delete(l);
+      f.seen.set(l, { n: f.calls, t: now }); // newest last
+    }
+    while (f.seen.size > FINDER.keep) f.seen.delete(f.seen.keys().next().value);
+  }
+
+  // The chance that someone who is there wasn't in any of the last `calls` lists.
+  function finderMiss(f, calls) {
+    if (!calls) return 1;
+    return f.total <= FINDER.per ? 0 : (1 - FINDER.per / f.total) ** calls;
+  }
+
+  // -> { s: "here" | "away" | "unknown", t: when last seen or 0, sure: 0-1, how much of the search is done }
+  function finderFind(f, login) {
+    const e = f.seen.get(login);
+    const miss = finderMiss(f, f.calls - (e ? e.n : 0));
+    if (e && (miss >= FINDER.gone || e.n === f.calls)) return { s: "here", t: e.t, sure: 1 };
+    return { s: miss < FINDER.gone ? "away" : "unknown", t: e ? e.t : 0, sure: 1 - miss };
+  }
+
+  // Calls to make in each round so that a full search takes about `rounds` rounds.
+  function finderPace(f, rounds, max) {
+    if (!f.total) return 2;
+    if (f.total <= FINDER.per) return 1;
+    const need = Math.log(FINDER.gone) / Math.log(1 - FINDER.per / f.total);
+    return Math.max(1, Math.min(max, Math.ceil(need / rounds)));
+  }
+
   const API = {
+    newFinder, finderAdd, finderFind, finderPace,
     newRoster, rosterApply, rosterWhole, rosterFind,
     parseIrc, parseBadges, ircEvent, unescapeTag, sevenTvEmote, sevenTvSet,
     bttvEmote, ffzEmote, ffzSets, mergeEmotes, apply7tvChange, sevenEntitlement,
