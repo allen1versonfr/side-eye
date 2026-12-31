@@ -2,9 +2,10 @@ Viewer Metrics 0.9.951, https://github.com/viewermetrics/viewermetrics
 commit e1a4dd0d6c8b3a848287d02f78f03cf06073136f, MIT license (see LICENSE). Includes Chart.js and chartjs-adapter-date-fns (MIT).
 
 Changed for Side Eye:
-- Runs on Firefox (browser.* instead of chrome.*) and opens from Side Eye's People tab instead of a panel on twitch.tv.
+- Runs on Firefox (browser.* instead of chrome.*) and opens from Side Eye's People tab or its own panel on twitch.tv (viewer-panel.js).
 - Saved data is kept apart from Side Eye's (shared/side-eye.js).
 - Answers only its own messages, and only from its own pages.
 - Names, bios and links are escaped before they go into the page.
+- The viewers tab fits narrower screens (end of ui/styles.css).
 - Says so when Twitch returns an empty follow list.
-- Fewer requests: up to 900 a minute instead of 5,000, 10 at once instead of 50.
+- Fewer requests: up to 900 a minute instead of 5,000, 10 at once instead of 50. "Full speed" in the page's settings goes back to the original numbers.

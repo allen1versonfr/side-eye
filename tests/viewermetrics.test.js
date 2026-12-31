@@ -50,3 +50,11 @@ test("text from strangers can't become HTML", () => {
   const { ctx } = load();
   assert.equal(vm.runInContext(`vmEsc('"><img src=x>')`, ctx), "&#34;&#62;&#60;img src=x&#62;");
 });
+
+test("the tracker is gentle unless Full speed is on", () => {
+  const { ctx } = load();
+  const speed = (c) => vm.runInContext(`(() => { const c = ${JSON.stringify(c)}; vmBackground.applySpeed(c); return [vmBackground.apiManager.maxRequests, vmBackground.apiManager.concurrentUserInfoBatches, c.viewerListConcurrentCallsInitial].join(); })()`, ctx);
+  assert.equal(speed({}), "900,10,10");
+  assert.equal(speed({ fullSpeed: true, concurrentUserInfoBatches: 10 }), "5000,50,50");
+  assert.equal(speed({ fullSpeed: false }), "900,10,10");
+});

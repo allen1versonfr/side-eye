@@ -242,6 +242,7 @@ class BackgroundService {
         viewerListNewUserThresholdHigh: config.viewerListNewUserThresholdHigh || 0.10,
         ...config
       };
+      this.applySpeed(sessionConfig);
 
       const session = {
         channelName,
@@ -677,6 +678,16 @@ class BackgroundService {
     }
   }
 
+  // "Full speed" is what Viewer Metrics does by itself; without it Side Eye sends far fewer requests
+  applySpeed(config) {
+    const full = config.fullSpeed === true;
+    config.concurrentUserInfoBatches = full ? 50 : 10;
+    config.viewerListConcurrentCallsInitial = full ? 50 : 10;
+    config.viewerListConcurrentCallsReduced = full ? 10 : 5;
+    this.apiManager.maxRequests = full ? 5000 : 900;
+    this.apiManager.updateConfig(config);
+  }
+
   calculateOptimalViewerListConcurrency(session) {
     const { metadata } = session.data;
     const { config } = session;
@@ -1017,6 +1028,7 @@ class BackgroundService {
 
       // Update config
       session.config = { ...session.config, ...newConfig };
+      this.applySpeed(session.config);
 
       // Calculate effective request interval after config update
       const effectiveRequestInterval = this.calculateEffectiveRequestInterval(session);
