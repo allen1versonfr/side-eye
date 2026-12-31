@@ -6,8 +6,8 @@
 const FIND = { tick: 5000, rounds: 24, perRound: 25, idle: 90000, wait: 10000, again: 10 * 60000, rest: 60000, maxChannels: 2 };
 const finders = new Map(); // channel -> { f, on, tabId, t, since, fails, restUntil, busy, asked, here, left, told }
 
-// The panel under a stream calls this every few seconds while the stream is open.
-function finderTouch(channel, tabId, asking) {
+// presence.js calls this every few seconds while a stream is open.
+function finderTouch(channel, tabId) {
   if (!CH_RE.test(channel)) return;
   let x = finders.get(channel);
   if (!x) {
@@ -16,7 +16,11 @@ function finderTouch(channel, tabId, asking) {
   }
   x.t = Date.now();
   x.tabId = tabId;
-  if (asking) x.asked = x.t; // someone is typing a name that may not be on the watchlist
+}
+
+// Someone is checking a name that may not be on the watchlist.
+function finderAsk() {
+  for (const x of finders.values()) x.asked = Date.now();
 }
 
 vmBackground.apiManager.onViewerList = (channel, logins, total) => {

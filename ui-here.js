@@ -75,7 +75,7 @@ async function refreshHere() {
   const logins = state.users.map((u) => u.login);
   if (typed) logins.unshift(typed);
   try {
-    hereUI.data = await send("here:get", { logins, channel: hereUI.pick });
+    hereUI.data = await send("here:get", { logins, channel: hereUI.pick, asking: !!typed });
   } catch (e) {
     return;
   }

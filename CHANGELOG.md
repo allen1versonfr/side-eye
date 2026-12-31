@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.22.1
+
+- **The Who's watching box under the stream is gone.** Side Eye still looks for your watchlist and tells you when someone turns up. See who's
+  there in the People tab, where **Look for my people** (for big chats) and **Track viewers** are too.
+
 ## 3.22.0
 
 - **See which of your people are watching, right on the Twitch page.** A new **Who's watching** box under the stream shows everyone on

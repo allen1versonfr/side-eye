@@ -207,7 +207,6 @@ setInterval(() => {
 async function whosHere(logins, wanted) {
   const sessions = typeof vmBackground === "object" ? vmBackground.trackingSessions : new Map();
   const channels = [...new Set([...wantedChannels(), ...sessions.keys(), ...finders.keys()])];
-  if (CH_RE.test(wanted) && !channels.includes(wanted)) channels.push(wanted);
   let channel = channels.includes(wanted) ? wanted : "";
   if (!channel && channels.length > 1) {
     // the Twitch tab in front, or else the one looked at last
@@ -224,13 +223,12 @@ async function whosHere(logins, wanted) {
   const session = sessions.get(channel);
   const finder = finders.get(channel); // bg-finder.js
   const tracked = session ? session.data.viewers : null; // login -> { lastSeen, ... }, dropped once not seen for a few minutes
-  const out = { on: irc.enabled, channels, channel, ready: !!(live || tracked || (finder && finder.f.calls)), whole: false, size: 0, people: {}, tracked: null, finder: null, big: !!finder && now - finder.since > FIND.wait };
-  if (finder) out.finder = { on: finder.on, blocked: finder.fails >= 3, total: finder.f.total, found: finder.f.seen.size };
+  const out = { on: irc.enabled, channels, channel, ready: !!(live || tracked || (finder && finder.f.calls)), whole: false, size: 0, people: {}, tracked: null, finder: null };
+  if (finder) out.finder = { on: finder.on };
   if (tracked) out.tracked = { found: tracked.size, total: session.data.metadata.authenticatedCount || 0 };
   if (!out.ready) return out;
   const r = live || L.newRoster();
   out.whole = L.rosterWhole(r, now);
-  out.big = !out.whole && (!finder || !irc.enabled || now - finder.since > FIND.wait); // Twitch had its chance to send the list
   out.size = out.whole ? r.members.size : r.chatted.size;
   for (const login of (Array.isArray(logins) ? logins : []).slice(0, 2000)) {
     if (!CH_RE.test(login)) continue;
@@ -486,12 +484,12 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       if (sender.tab) chatSubs.delete(`${sender.tab.id}:${sender.frameId || 0}`);
       irc.sync();
       return;
+    case "here:beat":
+      if (sender.tab) finderTouch(msg.channel, sender.tab.id);
+      return;
     case "here:get":
-      if (sender.tab && msg.watching) finderTouch(msg.channel, sender.tab.id, msg.asking === true);
+      if (msg.asking) finderAsk(); // a name typed in the People tab
       return whosHere(msg.logins, msg.channel);
-    case "vm:open": // from the panel under the stream; Viewer Metrics itself only listens to extension pages
-      if (!CH_RE.test(msg.channel)) return Promise.resolve({ success: false });
-      return vmBackground.handleOpenTrackingPage(msg.channel);
     case "irc:state":
       return Promise.resolve({ connected: !!irc.ready, channels: [...irc.joined] });
     case "emotes:used":

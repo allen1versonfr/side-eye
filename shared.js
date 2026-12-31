@@ -107,7 +107,6 @@ var TCW = (() => {
     autoDropsBg: false,        // check the Drops inventory every 30 minutes in a background tab
     pinsAuto: true,            // keep a copy of messages pinned in Twitch chat (Pins tab)
     pinsButton: true,          // 📌 button next to the chat settings: this channel's pins
-    viewerPanel: true,         // Viewer Metrics' panel under the stream (name check, start the tracker)
     findPeople: false,         // keep looking for your watchlist in chats too big for Twitch's own list (asks gql.twitch.tv)
     hereAlert: true,           // say when someone on the watchlist turns up in the stream you're watching
     paintServer: "",           // override of TCW_CONFIG.paintServer
