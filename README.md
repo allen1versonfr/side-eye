@@ -193,15 +193,15 @@ If you have several streams open, pick which one to check.
 - **Bigger chats**: Twitch doesn't send the list. You only see people who have written something since you opened the stream; for anyone
   else it says it can't tell. Press **Track viewers** to start the [viewer tracker](#viewer-tracker), which looks for the rest.
 - The list is of people connected to **chat**. Someone watching logged out, or with chat closed, isn't on it.
-- It needs **Connect to chat directly** (Settings → Chat). The list is kept in memory only while the stream is open.
+- Without the tracker it needs **Connect to chat directly** (Settings → Chat). The list is kept in memory only while the stream is open.
 
 ## Viewer tracker
 
-Press **Track viewers** in the People tab. It opens a page for the stream you're on, built from
+Press **Start tracking** in the panel under the stream, or **Track viewers** in the People tab. It opens a page for the stream you're on, built from
 [Viewer Metrics](https://github.com/viewermetrics/viewermetrics) (MIT license, see `viewermetrics/SOURCE.txt` for what was changed):
 
-- **Viewers**: everyone found so far, with search, sorting, account creation date, time in the stream and bio. Click someone for their details. (There's a list of who they follow too, but Twitch
-  currently sends it back empty.)
+- **Viewers**: everyone found so far, with search, sorting, account creation date, time in the stream and bio. Click someone for their details. (Twitch says how many
+  people they follow, but no longer who.)
 - **Graphs**: viewers over time, when accounts were created, and how long people stay.
 - **Bot estimate**: flags months in which unusually many of the viewers' accounts were created. It's a guess about the crowd, not proof about any one person.
 - **Exports** (CSV, XML, SQL, JSON), and saved sessions you can open again later.
@@ -213,6 +213,8 @@ Good to know:
 - It only runs while its tab is open, for one channel at a time. Closing the tab stops it and forgets the names, unless you exported them.
 - **It relies on a part of Twitch's site that isn't an official feature**, and asks as one of Twitch's other apps because the website's own
   ID is turned away. Twitch could change or block it at any time. It sends up to 900 requests a minute, without your account or cookies.
+- **Full speed** (in the tracker's Settings, off by default): up to 5,000 requests a minute, like the original, instead of 900. Quicker in
+  very big streams, but Twitch is more likely to block you for a while.
 
 ## Watch time
 

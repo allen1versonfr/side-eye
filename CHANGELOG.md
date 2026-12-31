@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.22.0
+
+- **Viewer Metrics' panel is on the Twitch page now**, right under the stream. Type a name to see if they're watching, or press
+  **Start tracking** to open the tracker. Turn it off in the People tab: **Viewer panel under the stream**.
+- **Full speed**: a new switch in the tracker's Settings runs it as fast as the original Viewer Metrics (5,000 requests a minute instead
+  of 900), for very big streams. It's off by default because Twitch is more likely to block you for a while with it on.
+- **Who's here** works with the tracker even when **Connect to chat directly** is off.
+
 ## 3.21.0
 
 - **Viewer tracker, with everything from Viewer Metrics built in.** Press **Track viewers** in the People tab to open a page for the stream

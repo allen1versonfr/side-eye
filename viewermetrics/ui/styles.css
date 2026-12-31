@@ -1924,3 +1924,19 @@
   font-size: 13px;
   padding: 20px 10px;
 }
+
+/* Side Eye: with someone's details open, the bot columns move below instead of off the screen */
+@media (max-width: 1500px) {
+  #tvm-tab-viewers .tvm-viewers-container {
+    flex-wrap: wrap;
+  }
+
+  #tvm-tab-viewers .tvm-viewers-container:has(> #tvm-viewer-detail-panel:not([style*="display: none"])) > :last-child {
+    flex: 1 0 100% !important;
+    max-width: none !important;
+  }
+
+  #tvm-tab-viewers .tvm-viewer-list {
+    min-width: 0;
+  }
+}

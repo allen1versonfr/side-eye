@@ -205,7 +205,9 @@ setInterval(() => {
 // Is each of these people in the chat of the stream you're on? Answered from memory; no names are sent anywhere.
 // While the viewer tracker (viewermetrics/) runs on that channel, the names it has found count too: that's what covers big chats.
 async function whosHere(logins, wanted) {
-  const channels = [...wantedChannels()];
+  const sessions = typeof vmBackground === "object" ? vmBackground.trackingSessions : new Map();
+  const channels = [...new Set([...wantedChannels(), ...sessions.keys()])];
+  if (CH_RE.test(wanted) && !channels.includes(wanted)) channels.push(wanted);
   let channel = channels.includes(wanted) ? wanted : "";
   if (!channel && channels.length > 1) {
     // the Twitch tab in front, or else the one looked at last
@@ -218,7 +220,7 @@ async function whosHere(logins, wanted) {
   }
   channel = channel || channels[0] || "";
   const live = rosters.get(channel);
-  const session = typeof vmBackground === "object" ? vmBackground.trackingSessions.get(channel) : null;
+  const session = sessions.get(channel);
   const tracked = session ? session.data.viewers : null; // login -> { lastSeen, ... }, dropped once not seen for a few minutes
   const out = { on: irc.enabled, channels, channel, ready: !!(live || tracked), whole: false, size: 0, people: {}, tracked: null };
   if (tracked) out.tracked = { found: tracked.size, total: session.data.metadata.authenticatedCount || 0 };
@@ -475,6 +477,9 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       return;
     case "here:get":
       return whosHere(msg.logins, msg.channel);
+    case "vm:open": // from the panel under the stream; Viewer Metrics itself only listens to extension pages
+      if (!CH_RE.test(msg.channel)) return Promise.resolve({ success: false });
+      return vmBackground.handleOpenTrackingPage(msg.channel);
     case "irc:state":
       return Promise.resolve({ connected: !!irc.ready, channels: [...irc.joined] });
     case "emotes:used":

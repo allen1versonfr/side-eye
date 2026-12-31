@@ -40,6 +40,11 @@ window.SettingsManager = class SettingsManager {
         },
 
         // Processing Settings
+        fullSpeed: {
+            default: false,
+            type: 'boolean',
+            description: 'Up to 5,000 requests a minute instead of 900'
+        },
         concurrentUserInfoBatches: {
             default: 10,
             min: 1,
