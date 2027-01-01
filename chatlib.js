@@ -533,6 +533,35 @@
     return { delay, gain, offer: delay >= at && gain >= CATCHUP.minGain, done: gain <= 0 };
   }
 
+  // ---------- joined late ----------
+
+  // Twitch's answer about a channel -> what the popup shows. Clips are from this stream only, best first.
+  function lateSummary(u) {
+    const st = u && u.stream;
+    if (!st) return { live: false, clips: [], chapters: [], vod: null };
+    const start = Date.parse(st.createdAt);
+    const edges = (x) => ((x && x.edges) || []).map((e) => e && e.node).filter(Boolean);
+    const video = edges(u.videos)[0];
+    const vstart = video ? Date.parse(video.createdAt) : 0;
+    const vod = video && Math.abs(vstart - start) < 15 * 60000 ? { id: video.id, start: vstart } : null;
+    const clips = edges(u.clips)
+      .filter((c) => (c.broadcast ? c.broadcast.id === st.id : Date.parse(c.createdAt) >= start) && c.slug && c.title)
+      .map((c) => ({
+        slug: c.slug, title: String(c.title).trim(), views: c.viewCount || 0, secs: Math.round(c.durationSeconds || 0),
+        thumb: /^https:\/\/[a-z0-9.-]+\.(jtvnw\.net|twitchcdn\.net|twitch\.tv)\//.test(c.thumbnailURL || "") ? c.thumbnailURL : "",
+        at: c.videoOffsetSeconds != null && vod ? c.videoOffsetSeconds * 1000 : Math.max(0, Date.parse(c.createdAt) - start)
+      }));
+    // several people often clip the same moment: keep the most watched one
+    const best = [];
+    for (const c of clips.sort((a, b) => b.views - a.views)) if (!best.some((b) => Math.abs(b.at - c.at) < 20000)) best.push(c);
+    const chapters = vod ? edges(video.moments).filter((m) => m.type === "GAME_CHANGE" && m.description)
+      .map((m) => ({ name: m.description, at: m.positionMilliseconds || 0 })).sort((a, b) => a.at - b.at) : [];
+    return {
+      live: true, name: u.displayName || "", title: String(st.title || "").trim(), game: (st.game && st.game.displayName) || "",
+      start, vod, clips: best.slice(0, 6), chapters: chapters.filter((c, i) => !i || c.name !== chapters[i - 1].name)
+    };
+  }
+
   // ---------- stable volume (auto-leveling) ----------
   // Keeps the stream near one loudness so quiet talk and loud moments don't need the volume slider.
   // Loud jumps are pulled down within a fraction of a second; quiet parts are raised slowly and only after a
@@ -917,7 +946,7 @@
     parseIrc, parseBadges, ircEvent, unescapeTag, sevenTvEmote, sevenTvSet,
     bttvEmote, ffzEmote, ffzSets, mergeEmotes, apply7tvChange, sevenEntitlement,
     splitList, compileTerms, matchTerms, loginSet, msgKey, sameKey, mentions, rankReplied, spamDetector, topEmotes, fmtDuration,
-    unmutePlaylist, learnRecord, barEmotes, CATCHUP, catchUpPlan, rankEmotes, LEVEL_PRESETS, LEVEL_TARGET, levelerStep, keepWorking, ttsText, pinKey, addPin, endPin,
+    unmutePlaylist, lateSummary, learnRecord, barEmotes, CATCHUP, catchUpPlan, rankEmotes, LEVEL_PRESETS, LEVEL_TARGET, levelerStep, keepWorking, ttsText, pinKey, addPin, endPin,
     chatLinkPreview, draftImage, previewUrl, tiktokEmbed, redditEmbed
   };
 

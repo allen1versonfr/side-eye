@@ -111,6 +111,8 @@ var TCW = (() => {
     hereAlert: true,           // say when someone on the watchlist turns up in the stream you're watching
     paintServer: "",           // override of TCW_CONFIG.paintServer
     twitchClientId: "",        // override of TCW_CONFIG.twitchClientId
+    adRecovery: true,          // ads go quiet with a countdown, then offer to catch up (doesn't block ads)
+    rewind: true,              // chat activity in the player's control bar: click a spike to replay it, save the last 30 s
     debug: false
   };
 

@@ -113,5 +113,5 @@
     if (!storageChanged) update(d.sidebarPins);
   }).catch(() => {});
   C.attach({ settings: refresh, nav: refresh });
-  setInterval(refresh, 2000); // Twitch can replace the entire sidebar during navigation.
+  C.every(refresh); // Twitch can replace the entire sidebar during navigation.
 })();

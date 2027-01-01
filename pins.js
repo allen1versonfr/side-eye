@@ -226,7 +226,7 @@
   });
   const watchRoot = () => document.querySelector(C.CONTAINER_SEL) || document.body;
   let watched = null;
-  setInterval(() => {
+  C.every(() => {
     const root = watchRoot();
     if (root && root !== watched) {
       mo.disconnect();
@@ -234,7 +234,7 @@
       watched = root;
     }
     scan();
-  }, 2000);
+  }, true);
 
   // ---------- 📌 button: this channel's pins, right in chat ----------
 
@@ -306,7 +306,7 @@
   }, true);
   window.addEventListener("keydown", (e) => { if (e.key === "Escape" && pop) closePop(); });
   browser.storage.onChanged.addListener((chg, area) => { if (area === "local" && chg.pins && pop) openPop(); });
-  setInterval(ensureButton, 2000);
+  C.every(ensureButton);
 
   C.attach({
     settings: (s, keys) => { if (!keys || keys.has("pinsButton") || keys.has("enabled")) ensureButton(); },

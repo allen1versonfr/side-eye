@@ -29,7 +29,7 @@
   function mainVideo() {
     let best = null;
     let bestArea = 200 * 110;
-    for (const v of document.querySelectorAll("video")) {
+    for (const v of document.querySelectorAll("video:not(.tcw-replay)")) { // a replay (watch.js) lies on top of the live one
       const r = v.getBoundingClientRect();
       if (r.width * r.height >= bestArea) { best = v; bestArea = r.width * r.height; }
     }
@@ -456,6 +456,7 @@
     const s = S();
     const nodes = Object.values(g).filter((n) => n && typeof n.disconnect === "function");
     for (const n of nodes) try { n.disconnect(); } catch (e) { /* not connected */ }
+    if (ear && ear.g === g) g.src.connect(ear.node);
     const chain = [g.src];
     if (s.audioMono) {
       g.mono.channelCount = 1;
@@ -819,6 +820,8 @@
     const meter = el("div", { class: "tcw-audio-meter" }, el("span"));
     const levelOut = el("output", { class: "tcw-audio-level" }, "");
     const active = !!graphs.get(mainVideo());
+    const wakeBtn = el("button", { type: "button", class: "tcw-btn" }, C.watch && C.watch.waking() ? "Stop waiting" : "Wake me when they're back");
+    wakeBtn.addEventListener("click", () => { if (C.watch.waking()) C.watch.stopWake(); else C.watch.startWake(); closePanel(); });
     panel.meter = meter;
     panel.levelOut = levelOut;
     panel.box.replaceChildren(
@@ -829,6 +832,8 @@
       el("label", { class: "tcw-audio-row" }, el("span", {}, "Boost"), boost, boostOut),
       el("label", { class: "tcw-audio-row" }, el("span", {}, "Mono"), mono),
       el("div", { class: "tcw-audio-row" }, el("span", {}, "Compression"), meter),
+      ...(C.watch ? [el("div", { class: "tcw-audio-row", title: "For breaks and starting-soon screens: the stream goes quiet, and you hear a sound when they come back" },
+        el("span", {}, "On a break?"), wakeBtn)] : []),
       el("div", { class: "tcw-audio-note" }, wantProcessing() && !active
         ? "Click the page once to start (browsers only allow sound processing after a click)."
         : "Scroll over the video to change volume, Shift for fine steps, middle-click to mute."));
@@ -873,7 +878,7 @@
     nav: () => { clearVipBanners(); resetCatchUp(); }
   });
 
-  setInterval(() => {
+  C.every(() => {
     const ch = channelNow();
     if (ch !== volChannel) {
       volChannel = ch;
@@ -885,7 +890,7 @@
     ensureRefreshButton();
     updateDelayBadge();
     checkBehind();
-  }, 2000);
+  }, true);
   setInterval(updateMeter, 200);
 
   // how many dB stable volume is adding (+) or taking away (−) right now; null when it isn't running
@@ -894,5 +899,65 @@
     return g && g.lvl && levelOn() ? g.lvl.gain : null;
   }
 
-  C.player = { delayInfo, getVolume, setVolume, refreshPlayer, levelGain, showVipBanner, PRESETS };
+  // The broadcast time (ms) of the picture on screen. It stands still while the video does, so a slow connection or
+  // computer can't throw off a countdown.
+  // Twitch's player says what time the picture is from, except during an ad, where that number is nonsense. The video's
+  // own clock runs straight through ads though, so the last good reading carries on. An ad right at the start has no
+  // earlier reading: then the video began with it.
+  let posBase = null;
+  function playPos(skew = 0, ads = []) {
+    const vid = mainVideo();
+    if (!vid) return null;
+    const at = vid.currentTime * 1000;
+    const now = Date.now() + skew;
+    const sync = Number(call(playerInstance(), "getSyncTime"));
+    if (posBase && posBase.vid !== vid) posBase = null;
+    if (posBase && at < posBase.last - 1500) posBase = null; // the player started over
+    if (Math.abs(sync - now) < 600000) {
+      // rounded down to whole seconds; the video's clock fills in the rest
+      const base = sync - at;
+      if (!posBase || posBase.guess || Math.abs(base - posBase.v) > 2500) posBase = { vid, v: base };
+      else if (base > posBase.v) posBase.v = base;
+    } else if (!posBase && ads.length) {
+      const first = ads.reduce((a, b) => (b.start < a.start && b.start + b.dur > now - 60000 ? b : a));
+      if (Math.abs(first.start + at - now) < 60000) posBase = { vid, v: first.start, guess: true };
+    }
+    if (posBase) {
+      posBase.last = at;
+      const p = posBase.v + at;
+      if (p > now - 600000 && p < now + 5000) return p;
+    }
+    const lat = call(playerInstance(), "getLiveLatency");
+    return typeof lat === "number" && lat > 0 && lat < 600 ? now - lat * 1000 : null;
+  }
+
+  // Lets "wake me" hear the stream (its shape, not a recording). null until the page may play sound.
+  let ear = null;
+  function listen() {
+    try {
+      const vid = mainVideo();
+      if (!vid || vid.muted) return null;
+      if (!ctx) newContext();
+      if (ctx.state !== "running") { ctx.resume().catch(() => {}); return null; }
+      const g = graphFor(vid);
+      if (!g) return null;
+      if (ear && ear.g === g) return ear.node;
+      ear = { g, node: ctx.createAnalyser() };
+      ear.node.fftSize = 4096;
+      ear.node.smoothingTimeConstant = 0.6;
+      g.src.connect(ear.node);
+      return ear.node;
+    } catch (e) {
+      return null;
+    }
+  }
+  function unlisten() {
+    if (ear) try { ear.g.src.disconnect(ear.node); } catch (e) { /* already gone */ }
+    ear = null;
+  }
+
+  C.player = {
+    delayInfo, getVolume, setVolume, refreshPlayer, levelGain, showVipBanner, PRESETS, mainVideo, playPos, listen, unlisten,
+    catchingUp: () => !!catching, touched: () => Date.now() - lastInput
+  };
 })();

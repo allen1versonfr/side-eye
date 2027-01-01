@@ -141,8 +141,24 @@
     jumpLocal: (id) => jumpLocal(id),
     el: (...a) => el(...a),
     debug: (...a) => debug(...a),
-    speechInfo: (line, text) => speechInfo(line, text)
+    speechInfo: (line, text) => speechInfo(line, text),
+    every: (fn, hidden) => every(fn, hidden)
   };
+
+  // One shared 2-second check for everything that has to put its buttons back after Twitch redraws the page, instead of
+  // a timer each. Checks that only matter on screen wait until the tab is back in view.
+  const checks = [];
+  function every(fn, hidden = false) {
+    checks.push({ fn, hidden });
+  }
+  function runChecks() {
+    for (const c of checks) {
+      if (document.hidden && !c.hidden) continue;
+      try { c.fn(); } catch (e) { debug("check failed", e); }
+    }
+  }
+  setInterval(runChecks, 2000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) runChecks(); });
 
   // ---------- settings ----------
 

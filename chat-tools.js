@@ -856,7 +856,7 @@
   }, true);
 
   setInterval(() => { subscribe(); ensureButton(); }, 30000);
-  setInterval(ensureButton, 2000);
+  C.every(ensureButton);
   setTimeout(subscribe, 1500);
 
   C.tools = { isMod, markDeleted, modAction, notice: (text) => appendNotice(el("div", { class: "tcw-notice tcw-notice-emote" }, text)) };
