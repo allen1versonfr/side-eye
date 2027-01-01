@@ -69,8 +69,9 @@ function readLive(d, text) {
   }
   x.at = Date.now();
   // How far this computer's clock is off: the newest piece of video ends within a second or two of Twitch's "now"
-  if (p.end) x.ahead = Math.max(x.ahead, p.end - x.at);
-  x.skew = Math.abs(x.ahead) < 4000 ? 0 : x.ahead;
+  // (ads are listed further ahead, so those lists don't count).
+  if (p.end && !p.ads.length) x.ahead = Math.max(x.ahead, p.end - x.at);
+  x.skew = !Number.isFinite(x.ahead) || Math.abs(x.ahead) < 4000 ? 0 : x.ahead;
   // the first address for a time stays, so a small side player can't swap in a lower quality
   for (const s of p.segs) if (!x.segs.has(s.t)) x.segs.set(s.t, s);
   const newest = p.segs.length ? p.segs[p.segs.length - 1].t : 0;
