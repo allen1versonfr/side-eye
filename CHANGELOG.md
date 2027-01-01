@@ -1,5 +1,34 @@
 # Changelog
 
+## 3.23.0
+
+- **Ads go quiet, and you know when the stream is back.** During an ad the sound drops and the corner of the player counts down the whole
+  break, even when it's six ads in a row. Press **Hear it** to keep the sound. Afterwards it tells you if chat went wild while you were
+  gone, with a button to watch that part, and offers to catch up if the ad left you behind. It doesn't block ads.
+- **Rewind to the loud moments.** Move the mouse over a live stream to see how busy chat was over the last 4 minutes. Click a spike to
+  replay it; the stream keeps running quietly behind it. **Save last 30 s** puts a video file in your Downloads.
+- **Wake me when they're back.** On a break or a starting-soon screen, press it in the new **Stream** tab (or the 🎚 menu). The stream goes quiet
+  and you hear a sound when they return.
+- **Stream tab: what did I miss?** Opened a stream late? Side Eye's popup shows its best clips (they play right there), when chat went
+  off and what they've been playing.
+- Nothing is added to the Twitch page until you use it. Ad recovery and rewind each have a switch in Settings → Player & audio.
+- Side Eye's small regular checks now share one timer, and rest in tabs you aren't looking at.
+
+Fixed:
+
+- **People on your watchlist no longer vanish when Firefox Sync fails.** A very long list of hidden words could stop the whole sync, and the
+  next restart then removed whoever you'd just added. Lists too long for Firefox Sync now stay on this computer, and Settings says so.
+- **Memory no longer climbs while you watch a busy chat for hours.** Side Eye was holding on to every old chat row.
+- **Remove in the People tab works the first time.** The popup kept redrawing itself and losing your first click. The
+  person filter in Activity stays open too.
+- **No more delay label on VODs and clips.** Clicking it skipped the video ahead by up to 30 seconds.
+- **A channel's About, Videos and Schedule tabs no longer clear the mod log and deleted-message recovery**, or pause your alerts.
+- **7TV emotes load on channels with lots of them.** Side Eye uses 7TV's newer, much smaller download and waits longer if it's slow.
+- 7TV and BTTV live updates wait longer and longer between tries when the connection keeps dropping, instead of retrying every 2 seconds.
+- The viewer tracker asks Twitch less often in mid-size chats (it was 2 to 2.5 times too often), slows down when Twitch refuses, and
+  one request without an answer no longer freezes it.
+- VOD unmute only ever looks at videos Twitch itself is playing.
+
 ## 3.22.1
 
 - **The Who's watching box under the stream is gone.** Side Eye still looks for your watchlist and tells you when someone turns up. See who's

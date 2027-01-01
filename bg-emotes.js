@@ -11,6 +11,7 @@ const EMOTE_RETRY = 60 * 1000; // after a failed lookup, try again this soon (in
 const emoteSubs = new Map(); // "tabId:frameId" -> { tabId, frameId, channel, t }
 const chanEmotes = new Map(); // channel -> rec | Promise
 let globalSets = null; // { seven, bttv, ffz, have: {seven, bttv, ffz}, t }
+const SEVEN_TIMEOUT = 60 * 1000; // 7TV can be slow, above all for channels with thousands of emotes
 const personal = new Map(); // twitch login -> { ref, emotes, t }   (7TV personal emotes)
 const personalSets = new Map(); // emote set id -> { emotes, t }
 
@@ -26,7 +27,7 @@ async function fetchGlobals(want) {
   if (globalSets && Date.now() - globalSets.t < 60 * 60 * 1000 && covers(globalSets.have, want)) return globalSets;
   const g = { seven: [], bttv: [], ffz: [], have: { ...want }, t: Date.now() };
   const jobs = [];
-  if (want.seven) jobs.push(getJson("https://7tv.io/v3/emote-sets/global").then((d) => { g.seven = L.sevenTvSet(d && d.emotes); }));
+  if (want.seven) jobs.push(getJson("https://7tv.io/v3/emote-sets/global", { timeout: SEVEN_TIMEOUT }).then((d) => { g.seven = L.sevenTvSet(d && d.emotes); }));
   if (want.bttv) jobs.push(getJson("https://api.betterttv.net/3/cached/emotes/global").then((d) => { g.bttv = (Array.isArray(d) ? d : []).map(L.bttvEmote).filter(Boolean); }));
   if (want.ffz) jobs.push(getJson("https://api.frankerfacez.com/v1/set/global").then((d) => { g.ffz = L.ffzSets(d, d && d.default_sets); }));
   const results = await Promise.allSettled(jobs);
@@ -39,6 +40,41 @@ async function fetchGlobals(want) {
   return g;
 }
 
+// A channel's 7TV emotes. The newer API sends only what's needed (about 150 KB for a big channel; the old one sends 2.4 MB).
+const SEVEN_V4_QUERY = `query ($id: String!, $page: Int!) { users { userByConnection(platform: TWITCH, platformId: $id) { id style { activeEmoteSet { id
+  emotes(page: $page, perPage: 1000) { totalCount items { alias flags { zeroWidth } emote { id defaultName flags { animated } aspectRatio } } } } } } } }`;
+
+async function sevenChannelV4(room) {
+  const items = [];
+  let user = null;
+  let set = null;
+  for (let page = 1; page <= 5; page++) {
+    const d = await getJson("https://7tv.io/v4/gql", {
+      timeout: SEVEN_TIMEOUT, method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: SEVEN_V4_QUERY, variables: { id: room, page } })
+    });
+    if (!d || !d.data || !d.data.users || (d.errors && d.errors.length)) throw new Error("7TV v4 lookup failed");
+    const u = d.data.users.userByConnection;
+    if (!u) break; // not on 7TV
+    user = u.id;
+    const s = u.style && u.style.activeEmoteSet;
+    if (!s || !s.emotes || !Array.isArray(s.emotes.items)) break;
+    if (set && s.id !== set) throw new Error("7TV emote set changed while loading");
+    set = s.id;
+    items.push(...s.emotes.items);
+    if (!s.emotes.items.length || items.length >= s.emotes.totalCount) break;
+  }
+  return { emotes: L.sevenTvV4Set(items), set, user };
+}
+
+async function sevenChannelV3(room) {
+  const d = await getJson("https://7tv.io/v3/users/twitch/" + room, { timeout: SEVEN_TIMEOUT });
+  const set = d && d.emote_set;
+  return { emotes: L.sevenTvSet(set && set.emotes), set: set && set.id, user: d && d.user && d.user.id };
+}
+
+const sevenChannel = (room) => sevenChannelV4(room).catch(() => sevenChannelV3(room));
+
 async function fetchChannel(channel, want) {
   const rec = { room: "", seven: [], sevenSet: "", sevenUser: "", bttv: [], ffz: [], have: { ...want }, failed: {}, t: Date.now() };
   rec.room = await roomIdFor(channel).catch(() => "");
@@ -49,11 +85,11 @@ async function fetchChannel(channel, want) {
   const jobs = [];
   const tag = (k, p) => p.catch((err) => { rec.failed[k] = true; throw err; });
   if (want.seven) {
-    jobs.push(tag("seven", getJson("https://7tv.io/v3/users/twitch/" + rec.room).then((d) => {
-      const set = d && d.emote_set;
-      rec.seven = L.sevenTvSet(set && set.emotes);
-      rec.sevenSet = set && /^[0-9a-z]{1,40}$/i.test(set.id || "") ? set.id : "";
-      rec.sevenUser = d && d.user && /^[0-9a-z]{1,40}$/i.test(d.user.id || "") ? d.user.id : "";
+    jobs.push(tag("seven", sevenChannel(rec.room).then((d) => {
+      const id = (v) => (/^[0-9a-z]{1,40}$/i.test(v || "") ? v : "");
+      rec.seven = d.emotes;
+      rec.sevenSet = id(d.set);
+      rec.sevenUser = id(d.user);
     })));
   }
   if (want.bttv) {
@@ -165,7 +201,7 @@ function personalAdd(ent) {
     let set = personalSets.get(ent.ref);
     if (!set || Date.now() - set.t > 30 * 60000) {
       let failed = false;
-      const d = await getJson("https://7tv.io/v3/emote-sets/" + ent.ref).catch(() => { failed = true; return null; });
+      const d = await getJson("https://7tv.io/v3/emote-sets/" + ent.ref, { timeout: SEVEN_TIMEOUT }).catch(() => { failed = true; return null; });
       if (failed) {
         if (!set) return; // try again the next time this person chats; don't remember "no emotes"
       } else {
@@ -194,7 +230,8 @@ const sevenLive = {
   ws: null,
   ready: false,
   subs: new Map(), // key -> { type, condition }
-  retry: 0,
+  retry: 0, // times in a row it dropped within a minute
+  since: 0,
   timer: 0,
   lastBeat: 0,
   beatMs: 45000,
@@ -218,6 +255,7 @@ const sevenLive = {
     let ws;
     try { ws = new WebSocket("wss://events.7tv.io/v3"); } catch (e) { return this.later(); }
     this.ws = ws;
+    this.since = Date.now();
     this.ready = false;
     ws.onmessage = (e) => {
       let m;
@@ -225,7 +263,6 @@ const sevenLive = {
       this.lastBeat = Date.now();
       if (m.op === 1) { // hello
         this.ready = true;
-        this.retry = 0;
         if (m.d && Number(m.d.heartbeat_interval) > 0) this.beatMs = Number(m.d.heartbeat_interval);
         for (const x of this.subs.values()) this.send(35, x);
       } else if (m.op === 0 && m.d) {
@@ -245,7 +282,10 @@ const sevenLive = {
 
   later() {
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => { if (!this.ws && this.subs.size) this.connect(); }, Math.min(120000, 2000 * 2 ** Math.min(this.retry++, 6)));
+    const r = L.retryDelay(this.retry, this.since ? Date.now() - this.since : 0);
+    this.retry = r.fails;
+    this.since = 0;
+    this.timer = setTimeout(() => { if (!this.ws && this.subs.size) this.connect(); }, r.wait);
   },
 
   close() {
@@ -297,7 +337,8 @@ const bttvLive = {
   ws: null,
   joined: new Set(),
   want: new Set(),
-  retry: 0,
+  retry: 0, // times in a row it dropped within a minute
+  since: 0,
   timer: 0,
 
   sync(rooms) {
@@ -320,9 +361,9 @@ const bttvLive = {
     let ws;
     try { ws = new WebSocket("wss://sockets.betterttv.net/ws"); } catch (e) { return this.later(); }
     this.ws = ws;
+    this.since = Date.now();
     this.joined = new Set();
     ws.onopen = () => {
-      this.retry = 0;
       for (const r of this.want) this.send("join_channel", r);
     };
     ws.onmessage = (e) => {
@@ -361,7 +402,10 @@ const bttvLive = {
 
   later() {
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => { if (!this.ws && this.want.size) this.connect(); }, Math.min(120000, 2000 * 2 ** Math.min(this.retry++, 6)));
+    const r = L.retryDelay(this.retry, this.since ? Date.now() - this.since : 0);
+    this.retry = r.fails;
+    this.since = 0;
+    this.timer = setTimeout(() => { if (!this.ws && this.want.size) this.connect(); }, r.wait);
   },
 
   close() {

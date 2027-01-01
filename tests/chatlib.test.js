@@ -522,3 +522,35 @@ test("who's here: a list that stopped updating isn't trusted", () => {
   assert.equal(L.rosterWhole(r, 61000), false);
   assert.equal(L.rosterFind(r, "zoe", 61000).s, "unknown");
 });
+
+test("sevenTvV4Set reads the newer 7TV API, sizing emotes from their shape", () => {
+  const r = L.sevenTvV4Set([
+    { alias: "GAMBA", flags: { zeroWidth: false }, emote: { id: "01F6NMMEER00015NVG2J8ZH77N", defaultName: "GAMBA", flags: { animated: true }, aspectRatio: 1.2109375 } },
+    { alias: "", flags: { zeroWidth: true }, emote: { id: "01F6NMMEER00015NVG2J8ZH77M", defaultName: "Rain", flags: { animated: false }, aspectRatio: 1 } },
+    { alias: "has space", emote: { id: "01F6NMMEER00015NVG2J8ZH77P", aspectRatio: 1 } },
+    { alias: "gone", emote: null },
+    null
+  ]);
+  assert.deepEqual(r.map((e) => [e.n, e.w, e.h, !!e.a, !!e.z]), [["GAMBA", 39, 32, true, false], ["Rain", 32, 32, false, true]]);
+  assert.deepEqual(L.sevenTvV4Set(undefined), []);
+});
+
+test("a connection that keeps dropping waits longer each time; one that lasted starts over", () => {
+  let fails = 0;
+  const waits = [];
+  for (let i = 0; i < 8; i++) { const r = L.retryDelay(fails, 500); fails = r.fails; waits.push(r.wait / 1000); }
+  assert.deepEqual(waits, [2, 4, 8, 16, 32, 64, 120, 120]);
+  assert.deepEqual(L.retryDelay(fails, 90000), { fails: 1, wait: 2000 });
+});
+
+test("sync keeps what wasn't sent yet and takes what changed elsewhere", () => {
+  const base = { a: 1, b: 1, c: 1, d: 1 };
+  // a: changed there · b: changed here · c: removed there · d: removed here · e: added here · f: added there
+  assert.deepEqual(L.syncMerge({ a: 1, b: 2, c: 1, e: 5 }, { a: 9, b: 1, d: 1, f: 6 }, base), { a: 9, b: 2, e: 5, f: 6 });
+});
+
+test("only the longest texts stay out of sync when it's too big", () => {
+  const r = L.syncFit({ sound: true, hlWords: "hi", filterUsers: "x".repeat(5000), filterWords: "é".repeat(4500) });
+  assert.deepEqual(r, { settings: { sound: true, hlWords: "hi", filterUsers: "x".repeat(5000) }, left: ["filterWords"] });
+  assert.deepEqual(L.syncFit({ sound: true }).left, []);
+});

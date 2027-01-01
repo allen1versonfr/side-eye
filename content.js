@@ -64,6 +64,7 @@
   let signature = "";
   let readyAt = Date.now() + settings.backlogSeconds * 1000;
   let lastHref = location.href;
+  let lastPlace = chatPlace();
 
   const seen = new WeakSet();
   const tracked = new Set();
@@ -141,8 +142,24 @@
     jumpLocal: (id) => jumpLocal(id),
     el: (...a) => el(...a),
     debug: (...a) => debug(...a),
-    speechInfo: (line, text) => speechInfo(line, text)
+    speechInfo: (line, text) => speechInfo(line, text),
+    every: (fn, hidden) => every(fn, hidden)
   };
+
+  // One shared 2-second check for everything that has to put its buttons back after Twitch redraws the page, instead of
+  // a timer each. Checks that only matter on screen wait until the tab is back in view.
+  const checks = [];
+  function every(fn, hidden = false) {
+    checks.push({ fn, hidden });
+  }
+  function runChecks() {
+    for (const c of checks) {
+      if (document.hidden && !c.hidden) continue;
+      try { c.fn(); } catch (e) { debug("check failed", e); }
+    }
+  }
+  setInterval(runChecks, 2000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) runChecks(); });
 
   // ---------- settings ----------
 
@@ -165,6 +182,13 @@
       settings.paintsOn, settings.paintsOthers, settings.paintsAnimate, settings.paints7tvWins, settings.paintServer,
       [...users.values()].map((u) => [u.login, u.color, u.enabled])
     ]);
+  }
+
+  // Which chat this address shows: the channel, or one video's or clip's own chat replay.
+  function chatPlace() {
+    const video = /^\/(?:videos\/\d+|[^/]+\/(?:clip|v|video)\/[^/]+)/i.exec(location.pathname);
+    if (video) return video[0].toLowerCase();
+    return (/^\/(?:moderator|popout|embed)\//i.test(location.pathname) ? "other/" : "") + currentChannel();
   }
 
   function currentChannel() {
@@ -348,10 +372,18 @@
     sendStatus();
   }
 
+  // Twitch throws old chat rows away; holding on to them would fill the computer's memory.
+  let trackedMax = 400;
+  function dropOldRows() {
+    for (const line of tracked) if (!line.isConnected) tracked.delete(line);
+    trackedMax = Math.max(400, tracked.size * 2);
+  }
+
   function processLine(line, live) {
+    tracked.add(line);
+    if (tracked.size > trackedMax) dropOldRows();
     if (seen.has(line)) return;
     seen.add(line);
-    tracked.add(line);
     linesSeen++;
     const author = getAuthor(line);
     if (!author.names.length) return;
@@ -921,9 +953,13 @@
   function onMutations(mutations) {
     if (location.href !== lastHref) {
       lastHref = location.href;
-      readyAt = Date.now() + settings.backlogSeconds * 1000; // skip the history Twitch loads on a new channel
-      for (const line of tracked) if (!line.isConnected) tracked.delete(line);
-      runHooks("nav", currentChannel());
+      const place = chatPlace();
+      if (place !== lastPlace) { // the About, Videos and Schedule tabs keep the same chat open
+        lastPlace = place;
+        readyAt = Date.now() + settings.backlogSeconds * 1000; // skip the history Twitch loads on a new channel
+        dropOldRows();
+        runHooks("nav", currentChannel());
+      }
     }
     let changed = null;
     for (const m of mutations) {

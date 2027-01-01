@@ -133,6 +133,21 @@
     return out;
   }
 
+  // 7TV's newer API (v4) lists emotes as { alias, flags, emote: { id, flags, aspectRatio } }: same result as sevenTvSet.
+  // It gives a shape instead of a size; 7TV's smallest images are 32 px tall.
+  function sevenTvV4Set(items) {
+    return sevenTvSet((Array.isArray(items) ? items : []).map((x) => {
+      const em = x && x.emote;
+      if (!em) return null;
+      const ratio = Number(em.aspectRatio) > 0 ? Number(em.aspectRatio) : 1;
+      return {
+        name: x.alias || em.defaultName,
+        flags: x.flags && x.flags.zeroWidth ? 1 : 0,
+        data: { id: em.id, animated: !!(em.flags && em.flags.animated), host: { files: [{ name: "1x.webp", width: Math.round(32 * ratio), height: 32 }] } }
+      };
+    }));
+  }
+
   // ---------- BTTV ----------
 
   // BTTV's global overlay emotes (drawn on top of the emote before them)
@@ -533,6 +548,35 @@
     return { delay, gain, offer: delay >= at && gain >= CATCHUP.minGain, done: gain <= 0 };
   }
 
+  // ---------- joined late ----------
+
+  // Twitch's answer about a channel -> what the popup shows. Clips are from this stream only, best first.
+  function lateSummary(u) {
+    const st = u && u.stream;
+    if (!st) return { live: false, clips: [], chapters: [], vod: null };
+    const start = Date.parse(st.createdAt);
+    const edges = (x) => ((x && x.edges) || []).map((e) => e && e.node).filter(Boolean);
+    const video = edges(u.videos)[0];
+    const vstart = video ? Date.parse(video.createdAt) : 0;
+    const vod = video && Math.abs(vstart - start) < 15 * 60000 ? { id: video.id, start: vstart } : null;
+    const clips = edges(u.clips)
+      .filter((c) => (c.broadcast ? c.broadcast.id === st.id : Date.parse(c.createdAt) >= start) && c.slug && c.title)
+      .map((c) => ({
+        slug: c.slug, title: String(c.title).trim(), views: c.viewCount || 0, secs: Math.round(c.durationSeconds || 0),
+        thumb: /^https:\/\/[a-z0-9.-]+\.(jtvnw\.net|twitchcdn\.net|twitch\.tv)\//.test(c.thumbnailURL || "") ? c.thumbnailURL : "",
+        at: c.videoOffsetSeconds != null && vod ? c.videoOffsetSeconds * 1000 : Math.max(0, Date.parse(c.createdAt) - start)
+      }));
+    // several people often clip the same moment: keep the most watched one
+    const best = [];
+    for (const c of clips.sort((a, b) => b.views - a.views)) if (!best.some((b) => Math.abs(b.at - c.at) < 20000)) best.push(c);
+    const chapters = vod ? edges(video.moments).filter((m) => m.type === "GAME_CHANGE" && m.description)
+      .map((m) => ({ name: m.description, at: m.positionMilliseconds || 0 })).sort((a, b) => a.at - b.at) : [];
+    return {
+      live: true, name: u.displayName || "", title: String(st.title || "").trim(), game: (st.game && st.game.displayName) || "",
+      start, vod, clips: best.slice(0, 6), chapters: chapters.filter((c, i) => !i || c.name !== chapters[i - 1].name)
+    };
+  }
+
   // ---------- stable volume (auto-leveling) ----------
   // Keeps the stream near one loudness so quiet talk and loud moments don't need the volume slider.
   // Loud jumps are pulled down within a fraction of a second; quiet parts are raised slowly and only after a
@@ -911,13 +955,53 @@
     return Math.max(1, Math.min(max, Math.ceil(need / rounds)));
   }
 
+  // ---------- staying connected ----------
+
+  // How long to wait before reconnecting. A connection that lasted a minute was fine; one that dropped sooner counts
+  // as another failure, even if the server said hello first.
+  function retryDelay(fails, upMs) {
+    const n = upMs >= 60000 ? 0 : fails;
+    return { fails: n + 1, wait: Math.min(120000, 2000 * 2 ** Math.min(n, 6)) };
+  }
+
+  // ---------- Firefox Sync ----------
+  // "base" is what this computer last had in common with sync, so a person or setting that differs can be told apart:
+  // changed here and not sent yet (keep it) or changed on another computer (take it).
+
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  // here, there, base: { key: value }. Returns what this computer should have now.
+  function syncMerge(here, there, base) {
+    const out = {};
+    for (const k of new Set([...Object.keys(here), ...Object.keys(there)])) {
+      const sentHere = k in here === k in base && same(here[k], base[k]);
+      const from = sentHere ? there : here;
+      if (k in from) out[k] = from[k];
+    }
+    return out;
+  }
+
+  // Firefox Sync takes at most 8 KB per item, so the longest texts stay out when everything together is too big.
+  function syncFit(settings, max = 8000) {
+    const out = { ...settings };
+    const left = [];
+    const size = (v) => new TextEncoder().encode(JSON.stringify(v)).length;
+    while (size(out) > max) {
+      const k = Object.keys(out).filter((x) => typeof out[x] === "string").sort((a, b) => size(out[b]) - size(out[a]))[0];
+      if (!k) break;
+      delete out[k];
+      left.push(k);
+    }
+    return { settings: out, left };
+  }
+
   const API = {
     newFinder, finderAdd, finderFind, finderPace,
     newRoster, rosterApply, rosterWhole, rosterFind,
-    parseIrc, parseBadges, ircEvent, unescapeTag, sevenTvEmote, sevenTvSet,
+    parseIrc, parseBadges, ircEvent, unescapeTag, sevenTvEmote, sevenTvSet, sevenTvV4Set, retryDelay, syncMerge, syncFit,
     bttvEmote, ffzEmote, ffzSets, mergeEmotes, apply7tvChange, sevenEntitlement,
     splitList, compileTerms, matchTerms, loginSet, msgKey, sameKey, mentions, rankReplied, spamDetector, topEmotes, fmtDuration,
-    unmutePlaylist, learnRecord, barEmotes, CATCHUP, catchUpPlan, rankEmotes, LEVEL_PRESETS, LEVEL_TARGET, levelerStep, keepWorking, ttsText, pinKey, addPin, endPin,
+    unmutePlaylist, lateSummary, learnRecord, barEmotes, CATCHUP, catchUpPlan, rankEmotes, LEVEL_PRESETS, LEVEL_TARGET, levelerStep, keepWorking, ttsText, pinKey, addPin, endPin,
     chatLinkPreview, draftImage, previewUrl, tiktokEmbed, redditEmbed
   };
 

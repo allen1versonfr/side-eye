@@ -58,3 +58,16 @@ test("the tracker is gentle unless Full speed is on", () => {
   assert.equal(speed({ fullSpeed: true, concurrentUserInfoBatches: 10 }), "5000,50,50");
   assert.equal(speed({ fullSpeed: false }), "900,10,10");
 });
+
+test("the tracker asks at the intended pace, and refused requests count towards the limit", async () => {
+  const { ctx } = load();
+  const pace = vm.runInContext("(n) => BackgroundService.prototype.calculateEffectiveIntervalForCount({ config: { autoAdjustRequestInterval: true, requestInterval: 5000 } }, n)", ctx);
+  assert.deepEqual([0, 400, 800, 3000, 6000].map(pace), [5000, 5000, 5000, 2000, 1000]);
+  ctx.AbortSignal = AbortSignal;
+  const opts = [];
+  ctx.fetch = async (u, o) => { opts.push(o); return { ok: false, status: 429 }; };
+  const api = vm.runInContext("new ApiManager()", ctx);
+  await assert.rejects(api.makeRequest("https://gql.twitch.tv/gql", { method: "POST" }));
+  assert.equal(api.sentAt.length, 1);
+  assert.ok(opts[0].signal, "a request that never gets an answer is given up on");
+});

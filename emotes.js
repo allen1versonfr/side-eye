@@ -1079,7 +1079,7 @@
   window.addEventListener("resize", () => { closeSug(); closeMenu(); repositionSpam(); }, { passive: true });
   window.addEventListener("scroll", repositionSpam, { passive: true, capture: true });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) repositionSpam(); });
-  setInterval(() => { ensureButton(); if (!document.hidden) updateBar(); }, 2000);
+  C.every(() => { ensureButton(); updateBar(); });
   // keeps live emote updates coming for this channel (and picks up FFZ changes every 10 minutes)
   setInterval(() => {
     const ch = C.currentChannel();

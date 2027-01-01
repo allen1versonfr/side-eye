@@ -79,30 +79,43 @@ async function setSyncState(state) {
   await browser.storage.local.set({ syncState: { ...state, time: Date.now() } });
 }
 
+// What this computer and sync last agreed on: { settings: {key: value}, people: {login: fields} }. Without it, someone
+// whose save failed would look exactly like someone removed on another computer.
+async function syncBase() {
+  const { syncBase: b } = await browser.storage.local.get("syncBase");
+  return b && b.settings && b.people ? b : null;
+}
+
+const peopleByLogin = (users) => Object.fromEntries(users.map((u) => [u.login, syncedUser(u)]));
+
 // Copy local -> sync, writing only what differs.
 async function pushSync() {
   const { settings, users } = await load();
   if (!settings.syncEnabled) return;
-  try {
+  const base = (await syncBase()) || { settings: {}, people: {} };
+  const problems = [];
+  const attempt = async (job) => { try { await job(); } catch (e) { problems.push(String(e && e.message ? e.message : e)); } };
+  const { settings: s, left } = TCWChatLib.syncFit(syncedSettings(settings));
+  await attempt(async () => {
     const remote = await syncArea.get(null);
-    const toSet = {};
-    const toRemove = [];
-    const want = new Set();
-    const s = syncedSettings(settings);
-    if (!sameFields(remote.settings, s, SYNCABLE_SETTINGS)) toSet.settings = s;
-    for (const u of users) {
-      const key = "u:" + u.login;
-      want.add(key);
-      const rec = syncedUser(u);
-      if (!sameFields(remote[key], rec, TCW.SYNC_USER_FIELDS)) toSet[key] = rec;
-    }
-    for (const k of Object.keys(remote)) if (k.startsWith("u:") && !want.has(k)) toRemove.push(k);
-    if (toRemove.length) await syncArea.remove(toRemove);
-    if (Object.keys(toSet).length) await syncArea.set(toSet);
-    await setSyncState({ ok: true, people: users.length });
-  } catch (e) {
-    await setSyncState({ ok: false, error: String(e && e.message ? e.message : e) });
-  }
+    // people and settings are saved separately, so one failing doesn't take the other with it
+    await attempt(async () => {
+      const people = peopleByLogin(users);
+      const toSet = {};
+      for (const [login, rec] of Object.entries(people)) if (!sameFields(remote["u:" + login], rec, TCW.SYNC_USER_FIELDS)) toSet["u:" + login] = rec;
+      // someone we never had here was just added on another computer: leave them, the next pull brings them in
+      const toRemove = Object.keys(remote).filter((k) => k.startsWith("u:") && !(k.slice(2) in people) && k.slice(2) in base.people);
+      if (toRemove.length) await syncArea.remove(toRemove);
+      if (Object.keys(toSet).length) await syncArea.set(toSet);
+      base.people = people;
+    });
+    await attempt(async () => {
+      if (!sameFields(remote.settings, s, Object.keys(s))) await syncArea.set({ settings: s });
+      base.settings = s;
+    });
+  });
+  await browser.storage.local.set({ syncBase: base });
+  await setSyncState(problems.length ? { ok: false, error: problems[0] } : { ok: true, people: users.length, left });
 }
 
 // Copy sync -> local. union=true keeps local people that sync doesn't have (first sync on a computer).
@@ -117,46 +130,43 @@ async function pullSync(union) {
     return;
   }
 
-  let changed = false;
-  const nextSettings = { ...settings };
+  const here = { settings: syncedSettings(settings), people: peopleByLogin(users) };
+  const there = { settings: {}, people: {} };
   if (remote.settings && typeof remote.settings === "object") {
-    for (const k of SYNCABLE_SETTINGS) {
-      const v = remote.settings[k];
-      if (typeof v === typeof TCW.DEFAULT_SETTINGS[k] && JSON.stringify(v) !== JSON.stringify(settings[k])) {
-        nextSettings[k] = v;
-        changed = true;
-      }
-    }
+    for (const k of SYNCABLE_SETTINGS) if (typeof remote.settings[k] === typeof TCW.DEFAULT_SETTINGS[k]) there.settings[k] = remote.settings[k];
   }
-
-  const remoteUsers = new Map();
-  const legacyVip = new Set();
+  const byLogin = new Map(users.map((u) => [u.login, u]));
   Object.keys(remote).filter((k) => k.startsWith("u:")).forEach((k, i) => {
-    if (typeof remote[k]?.vip !== "boolean") legacyVip.add(k.slice(2));
     const f = TCW.fixUser({ ...remote[k], login: k.slice(2) }, i);
-    if (f) remoteUsers.set(f.login, f);
+    if (!f) return;
+    if (typeof remote[k]?.vip !== "boolean" && byLogin.has(f.login)) f.vip = byLogin.get(f.login).vip; // saved before VIP existed
+    there.people[f.login] = syncedUser(f);
   });
 
-  const next = [];
-  for (const u of users) {
-    const r = remoteUsers.get(u.login);
-    if (!r) {
-      if (union) next.push(u);
-      else changed = true; // removed on another computer
-      continue;
+  // The first time after updating there's no record yet. If the last save failed, what's here is newer; otherwise sync is.
+  let base = union ? null : await syncBase();
+  if (!base) {
+    const { syncState } = await browser.storage.local.get("syncState");
+    const failed = !union && syncState && syncState.ok === false;
+    base = { settings: failed ? there.settings : here.settings, people: {} };
+    for (const [login, rec] of Object.entries(here.people)) {
+      if (login in there.people) base.people[login] = failed ? there.people[login] : rec;
+      else if (!union && !failed) base.people[login] = rec; // removed on another computer
     }
-    const merged = { ...u, ...syncedUser(r) };
-    if (legacyVip.has(u.login)) merged.vip = u.vip;
-    if (!sameFields(u, merged, TCW.SYNC_USER_FIELDS)) changed = true;
-    next.push(merged);
-    remoteUsers.delete(u.login);
-  }
-  for (const r of [...remoteUsers.values()].sort((a, b) => a.added - b.added)) {
-    next.push(r); // added on another computer
-    changed = true;
   }
 
-  if (changed) await browser.storage.local.set({ settings: nextSettings, users: next });
+  // a setting sync doesn't have (too long, or from a newer version) is never a reason to change it here
+  // ...and one we never agreed on (our own list was too long to send) only gives way if it's still untouched here
+  const nextSettings = { ...settings, ...TCWChatLib.syncMerge(here.settings, { ...here.settings, ...there.settings }, { ...TCW.DEFAULT_SETTINGS, ...base.settings }) };
+  const people = TCWChatLib.syncMerge(here.people, there.people, base.people);
+  const next = users.filter((u) => u.login in people).map((u) => ({ ...u, ...people[u.login] }));
+  const added = Object.keys(people).filter((l) => !byLogin.has(l)).map((login, i) => TCW.fixUser({ ...people[login], login }, i)).filter(Boolean);
+  next.push(...added.sort((a, b) => a.added - b.added));
+
+  const patch = { syncBase: { settings: { ...base.settings, ...there.settings }, people: there.people } };
+  if (JSON.stringify(next) !== JSON.stringify(users)) patch.users = next;
+  if (JSON.stringify(nextSettings) !== JSON.stringify(settings)) patch.settings = nextSettings;
+  await browser.storage.local.set(patch);
   await setSyncState({ ok: true, people: next.length });
 }
 
@@ -863,6 +873,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       return serial(() => importData(msg.data));
     case "resetAll":
       return serial(async () => {
+        const synced = await syncArea.get(null).catch(() => ({}));
         await browser.storage.local.clear();
         lastAlert.clear();
         unread = 0;
@@ -873,7 +884,8 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         watchOpen.clear();
         watchDirty = false;
         // an erase is deliberate: clear the synced copy too instead of merging it back in
-        await browser.storage.local.set({ syncJoined: true });
+        const people = Object.fromEntries(Object.keys(synced).filter((k) => k.startsWith("u:")).map((k) => [k.slice(2), {}]));
+        await browser.storage.local.set({ syncJoined: true, syncBase: { settings: {}, people } });
         await pushSync();
       });
     case "syncNow":

@@ -81,6 +81,13 @@ In **Settings → Player & audio**, and from the 🎚 button in the player contr
   streamer you are, from Twitch's own player (or its Video Stats, or the buffer size if neither says). Green under 4 s, yellow under 8 s, red above. Click it to jump closer to live.
 - **Catch-up prompt**: when you fall behind (8 seconds by default), a small prompt under the delay offers to catch up. Accept and the
   stream plays slightly faster (1.1×) until you're close to live, instead of jumping. Nothing speeds up without your click.
+- **Ad recovery** (on by default): while an ad plays, the sound drops and a small label counts down the whole break, with **Hear it** if you want the
+  sound. Afterwards it says if chat went wild during the ad, with a button to watch that part, and offers to jump back to your usual delay if
+  there's enough video loaded to do it without a stutter. It doesn't block or skip ads, and it never mutes unless the player itself says an ad is on.
+- **Rewind to loud moments** (on by default): move the mouse over a live stream for a thin strip of how busy chat was in the last 4 minutes. Click it to
+  replay that moment; the live stream keeps going, silent, behind it. **Save last 30 s** (or **Save** during a replay) makes an MP4 in your Downloads.
+- **Wake me when they're back**: for breaks and starting-soon screens, from the 🎚 menu or the popup's Stream tab. The stream goes quiet and you hear a sound
+  when they return, judged from the picture, the sound and chat. Breaks that are a video of their own can fool it into waking you early.
 - **Audio compressor**, a reworked version of 7TV's: three presets (light, medium like 7TV, strong "night mode") with matching
   makeup gain, plus a limiter so nothing clips, and a live meter of how much it's compressing.
 - **Volume boost** up to 400% for quiet streams, and **mono**.
@@ -267,6 +274,7 @@ The add-on reads chat on twitch.tv pages and keeps everything in your browser. T
 - **Show other people's paints** (off until you turn it on): the usernames you see in chat are sent to the paint server so it can look up their paints. Nothing else is sent: no messages, cookies or account info.
 - **Connect to chat directly** (Settings → Chat, on by default): a logged-out, read-only connection to Twitch's chat server (`irc-ws.chat.twitch.tv`) joins the channels you have open. It never signs in and never sends messages. Twitch also sends it the list of who's in chat, for Who's here; the names you check are looked up on your computer and not sent.
 - **Look for my people** (off by default) and the **viewer tracker** (only while its tab is open): ask Twitch (`gql.twitch.tv`), logged out, for the channel's viewers and their public profiles. Nothing goes anywhere else.
+- **The Stream tab** (only while you have it open): asks Twitch (`gql.twitch.tv`), logged out, for that stream's clips and categories. Clips you press play from Twitch.
 - **7TV, BTTV and FFZ emotes** (Settings → Emotes, each on by default and each can be turned off): the channel's Twitch user ID is looked up from Twitch and sent to 7TV (`7tv.io`), BetterTTV (`api.betterttv.net`) and FrankerFaceZ (`api.frankerfacez.com`) to get its emote lists. Emote images load from their servers.
 - **Live emote updates and personal emotes** (on by default): the add-on keeps a connection to 7TV's event service (`events.7tv.io`) and BetterTTV's (`sockets.betterttv.net`) for the channels you have open, telling them only which channel it's watching. Nothing about you is sent.
 - **Image and link previews**: pictures and embeds load from the site they're on, so that site sees your IP address, as if you'd opened the link. This includes
