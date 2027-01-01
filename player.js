@@ -447,6 +447,7 @@
     limiter.release.value = 0.1;
     g = { src, mono, level, comp, makeup, boost, limiter, hp, shelf, meter, peaks, sink };
     graphs.set(vid, g);
+    vid.addEventListener("playing", () => { if (g.off) wire(g, vid); });
     wire(g, vid);
     vid.addEventListener("volumechange", () => updateThreshold(g, vid));
     return g;
@@ -459,11 +460,30 @@
     g.comp.threshold.setTargetAtTime(Math.max(-100, preset[0] + offset), ctx.currentTime, 0.03);
   }
 
+  // Twitch swaps in a fresh <video> now and then. The sound stages of one that has been gone for a while are let go;
+  // if it ever plays again, they're connected again.
+  const gone = new Map(); // video -> when it left the page
+  function releaseOld(now) {
+    for (const [vid, t] of gone) {
+      const g = graphs.get(vid);
+      if (vid.isConnected || !g) gone.delete(vid);
+      else if (now - t > 30000 && vid.paused) {
+        gone.delete(vid);
+        g.off = true;
+        unplug(g);
+      }
+    }
+  }
+
+  function unplug(g) {
+    for (const n of Object.values(g)) if (n && typeof n.disconnect === "function") try { n.disconnect(); } catch (e) { /* not connected */ }
+  }
+
   // Connects only the stages that are in use, so "off" really is the untouched sound.
   function wire(g, vid) {
     const s = S();
-    const nodes = Object.values(g).filter((n) => n && typeof n.disconnect === "function");
-    for (const n of nodes) try { n.disconnect(); } catch (e) { /* not connected */ }
+    g.off = false;
+    unplug(g);
     if (ear && ear.g === g) g.src.connect(ear.node);
     const chain = [g.src];
     if (s.audioMono) {
@@ -570,7 +590,8 @@
 
   function levelTick() {
     if (!levelOn() || !ctx) return;
-    const vid = mainVideo();
+    // measuring every video on the page 20 times a second would make Firefox redo its layout each time
+    const vid = watchedVideo && watchedVideo.isConnected ? watchedVideo : mainVideo();
     const g = vid && graphs.get(vid);
     if (!g) return;
     resetLevel(g);
@@ -596,7 +617,6 @@
     g.level.gain.setTargetAtTime(Math.pow(10, g.lvl.gain / 20), ctx.currentTime, g.lvl.hold === 2 ? 0.005 : 0.04);
     if (inDb >= -50) saveLevel(g);
   }
-  setInterval(levelTick, 50);
 
   function onGesture() {
     gestured = true;
@@ -671,7 +691,7 @@
     if (!S().rememberVolume || !ch) return;
     const d = await browser.storage.local.get("channelVolumes").catch(() => ({}));
     const v = d.channelVolumes && d.channelVolumes[ch];
-    if (!v || typeof v.v !== "number") return;
+    if (!v || typeof v.v !== "number" || channelNow() !== ch) return; // you may have moved on by now
     restoring = Date.now();
     // only the volume level comes back, never "muted": a channel muted once (or by Twitch on its own) shouldn't
     // stay muted on every later visit
@@ -679,16 +699,17 @@
   }
 
   function rememberVolume() {
-    if (!S().rememberVolume || !volChannel || Date.now() - restoring < 3000) return;
+    const ch = volChannel;
+    if (!S().rememberVolume || !ch || channelNow() !== ch || Date.now() - restoring < 3000) return;
     // only remember changes you made; Twitch also changes volume/mute by itself (autoplay, ads, loading a channel)
     if (Date.now() - lastInput > 2000) return;
+    const { volume, muted } = getVolume(); // now, not when it's saved: by then another channel may be open
     clearTimeout(saveTimer);
     saveTimer = setTimeout(async () => {
-      const { volume, muted } = getVolume();
       const d = await browser.storage.local.get("channelVolumes").catch(() => ({}));
       const all = d.channelVolumes && typeof d.channelVolumes === "object" ? d.channelVolumes : {};
-      delete all[volChannel];
-      all[volChannel] = { v: Math.round(volume * 100) / 100, m: muted };
+      delete all[ch];
+      all[ch] = { v: Math.round(volume * 100) / 100, m: muted };
       const keys = Object.keys(all);
       if (keys.length > 300) for (const k of keys.slice(0, keys.length - 300)) delete all[k];
       browser.storage.local.set({ channelVolumes: all }).catch(() => {});
@@ -696,9 +717,12 @@
   }
 
   let watchedVideo = null;
+  setInterval(levelTick, 50);
   function trackVideo() {
     const vid = mainVideo();
+    if (gone.size) releaseOld(Date.now());
     if (vid === watchedVideo) return;
+    if (watchedVideo && graphs.has(watchedVideo)) gone.set(watchedVideo, Date.now());
     watchedVideo = vid;
     if (vid) vid.addEventListener("volumechange", rememberVolume);
     applyAudio();
@@ -782,6 +806,7 @@
     const old = document.getElementById("tcw-audio-btn");
     if (!group) { if (old && !S().audioButton) old.remove(); return; }
     if (old && group.contains(old)) return;
+    if (old) old.remove();
     const b = el("button", { id: "tcw-audio-btn", class: "tcw-player-btn", title: "Audio (Side Eye)", "aria-label": "Audio settings (Side Eye)" }, "🎚");
     b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); togglePanel(b); });
     group.prepend(b);

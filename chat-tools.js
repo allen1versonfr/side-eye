@@ -128,6 +128,17 @@
     return true;
   }
 
+  // Twitch drops old rows from the top of a long chat but doesn't know about our lines, so those would pile up there.
+  // Only while you're at the bottom, so nothing moves while you read back.
+  function pruneNotices() {
+    const list = chatList();
+    if (!list || !list.firstElementChild || !list.firstElementChild.classList.contains("tcw-notice")) return;
+    const sc = scroller(list);
+    if (sc && sc.scrollHeight - sc.scrollTop - sc.clientHeight >= 40) return;
+    if (list.querySelectorAll(C.LINE_SEL).length < 50) return; // a short chat: nothing has been dropped yet
+    while (list.firstElementChild && list.firstElementChild.classList.contains("tcw-notice")) list.firstElementChild.remove();
+  }
+
   // ---------- per-row decoration ----------
 
   function decorate(line, data) {
@@ -768,6 +779,7 @@
     if (!S().ircOn || !ch || !hasChat) {
       if (channel) browser.runtime.sendMessage({ type: "irc:unsub" }).catch(() => {});
       channel = "";
+      C.emoteOnly = undefined;
       return;
     }
     if (ch !== channel) C.emoteOnly = undefined;
@@ -857,6 +869,12 @@
 
   setInterval(() => { subscribe(); ensureButton(); }, 30000);
   C.every(ensureButton);
+  C.every(pruneNotices);
+  // chat often shows up a moment after the channel does: connect as soon as it's there
+  C.every(() => {
+    const want = S().ircOn && document.querySelector(C.CONTAINER_SEL) ? C.currentChannel() : "";
+    if (want !== channel) subscribe();
+  }, true);
   setTimeout(subscribe, 1500);
 
   C.tools = { isMod, markDeleted, modAction, notice: (text) => appendNotice(el("div", { class: "tcw-notice tcw-notice-emote" }, text)) };

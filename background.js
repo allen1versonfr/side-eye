@@ -345,8 +345,46 @@ function setBadge() {
   browser.browserAction.setBadgeText({ text: unread > 0 ? String(Math.min(unread, 999)) : "" });
 }
 
-async function onHit(msg, sender) {
+// The activity list is saved at most every 2 seconds, however many alerts come in: each save writes the whole list.
+// The first one after a quiet moment is saved right away.
+const LOG_EVERY = 2000;
+let logWaiting = [];          // newest last
+let hitsWaiting = new Map();  // login -> { n, lastSeen }
+let logTimer = 0;
+let logSaved = 0;
+
+function addActivity(entry, lastSeen) {
+  logWaiting.push(entry);
+  if (lastSeen) hitsWaiting.set(entry.login, { n: ((hitsWaiting.get(entry.login) || {}).n || 0) + 1, lastSeen });
+  if (!logTimer) logTimer = setTimeout(() => serial(saveActivity), Math.max(0, logSaved + LOG_EVERY - Date.now()));
+}
+
+async function saveActivity() {
+  logTimer = 0;
+  if (!logWaiting.length) return;
+  logSaved = Date.now();
+  const entries = logWaiting.reverse();
+  const hits = hitsWaiting;
+  forgetActivity();
   const { settings, users, log } = await load();
+  const patch = { log: [...entries, ...log].slice(0, logCap(settings)) };
+  if (hits.size) {
+    for (const u of users) {
+      const h = hits.get(u.login);
+      if (h) { u.hits = (u.hits || 0) + h.n; u.lastSeen = h.lastSeen; }
+    }
+    patch.users = users;
+  }
+  await browser.storage.local.set(patch);
+}
+
+function forgetActivity() {
+  logWaiting = [];
+  hitsWaiting = new Map();
+}
+
+async function onHit(msg, sender) {
+  const { settings, users } = await load();
   if (!settings.enabled) return {};
   const user = users.find((u) => u.login === msg.login);
   if (!user || !user.enabled) return {};
@@ -362,11 +400,7 @@ async function onHit(msg, sender) {
     channel
   };
 
-  user.hits = (user.hits || 0) + 1;
-  user.lastSeen = { time: now, channel, text };
-  log.unshift({ login: user.login, display, channel, text, time: now, color: user.color, ...target });
-  if (log.length > logCap(settings)) log.length = logCap(settings);
-  await browser.storage.local.set({ users, log });
+  addActivity({ login: user.login, display, channel, text, time: now, color: user.color, ...target }, { time: now, channel, text });
 
   unread++;
   setBadge();
@@ -392,7 +426,7 @@ async function onHit(msg, sender) {
 let lastMentionSound = 0;
 
 async function onMention(msg, sender) {
-  const { settings, log } = await load();
+  const { settings } = await load();
   if (!settings.enabled || !settings.mentionAlert) return {};
   const kind = msg.kind === "reply" ? "reply" : "mention";
   const login = TCW.normalize(msg.login);
@@ -407,9 +441,7 @@ async function onMention(msg, sender) {
     msgId: msg.msgId ? String(msg.msgId) : null,
     channel
   };
-  log.unshift({ kind, login, display, channel, text, time: now, color: "#ff5f5f", ...target });
-  if (log.length > logCap(settings)) log.length = logCap(settings);
-  await browser.storage.local.set({ log });
+  addActivity({ kind, login, display, channel, text, time: now, color: "#ff5f5f", ...target });
   unread++;
   setBadge();
 
@@ -709,8 +741,10 @@ async function hidePaint(login, hidden) {
 //   watch = { v: 1, updated, channels: { login: { display, total, liveTotal, first, last, sessions,
 //             days: { "YYYY-MM-DD": seconds } } } }
 //   watchSessions = [ { c: login, s: startMs, e: endMs, live: bool } ]   (newest last, capped)
+//   watchNow = { channels, sessions }   only what changed since those two were last written. They grow with the years, so
+//             they're written every 10 minutes and this small one every 30 seconds; loading puts them together.
 
-const WT = Object.assign({ tick: 5000, beatTTL: 15000, maxStep: 15000, flushEvery: 30000, sessionGap: 120000, maxSessions: 5000 },
+const WT = Object.assign({ tick: 5000, beatTTL: 15000, maxStep: 15000, flushEvery: 30000, fullEvery: 600000, sessionGap: 120000, maxSessions: 5000 },
   typeof globalThis.TCW_WATCH_TUNING === "object" ? globalThis.TCW_WATCH_TUNING : {});
 const WATCH_LOGIN_RE = /^[a-z0-9_]{1,25}$/;
 const watchBeats = new Map(); // tabId -> { channel, live, display, t }
@@ -720,15 +754,41 @@ let watchSessions = null;
 let watchDirty = false;
 let watchLastTick = Date.now();
 let watchLastFlush = Date.now();
+let watchLastFull = Date.now();
+let watchChanged = new Set();         // channels since the last full write
+let watchChangedSessions = new Set(); // sessions since then
 
 function emptyWatch() {
   return { v: 1, updated: 0, channels: {} };
 }
 
 async function loadWatch() {
-  const d = await browser.storage.local.get(["watch", "watchSessions"]);
+  const d = await browser.storage.local.get(["watch", "watchSessions", "watchNow"]);
   watchData = d.watch && typeof d.watch === "object" && d.watch.channels ? d.watch : emptyWatch();
   watchSessions = Array.isArray(d.watchSessions) ? d.watchSessions : [];
+  const late = d.watchNow;
+  if (!late || !late.channels || !Array.isArray(late.sessions)) return;
+  for (const [ch, c] of Object.entries(late.channels)) {
+    const cur = watchData.channels[ch];
+    if (!cur || c.last >= cur.last) watchData.channels[ch] = c;
+    watchChanged.add(ch);
+  }
+  for (const s of late.sessions) {
+    const cur = watchSessions.find((x) => x.c === s.c && x.s === s.s);
+    if (cur) Object.assign(cur, s);
+    else watchSessions.push(s);
+    watchChangedSessions.add(cur || s);
+  }
+  watchDirty = true;
+}
+
+// Writes everything, and empties the small record.
+function saveWatch() {
+  watchDirty = false;
+  watchLastFlush = watchLastFull = Date.now();
+  watchChanged = new Set();
+  watchChangedSessions = new Set();
+  return browser.storage.local.set({ watch: watchData, watchSessions, watchNow: null });
 }
 
 function watchTick() {
@@ -764,6 +824,8 @@ function watchTick() {
       s.e = now;
       if (b.live) s.live = true;
     }
+    watchChanged.add(ch);
+    watchChangedSessions.add(s);
   }
   watchData.updated = now;
   watchDirty = true;
@@ -772,9 +834,11 @@ function watchTick() {
 
 function maybeFlushWatch(now, force) {
   if (!watchDirty || (!force && now - watchLastFlush < WT.flushEvery)) return Promise.resolve();
+  if (force || now - watchLastFull >= WT.fullEvery) return serial(saveWatch);
   watchLastFlush = now;
   watchDirty = false;
-  return serial(() => browser.storage.local.set({ watch: watchData, watchSessions }));
+  const channels = Object.fromEntries([...watchChanged].map((ch) => [ch, watchData.channels[ch]]));
+  return serial(() => browser.storage.local.set({ watchNow: { channels, sessions: [...watchChangedSessions] } }));
 }
 
 function watchFor(channel) {
@@ -812,9 +876,9 @@ browser.runtime.onMessage.addListener((msg, sender) => {
   if (!msg || typeof msg !== "object") return;
   switch (msg.type) {
     case "hit":
-      return serial(() => onHit(msg, sender));
+      return onHit(msg, sender); // not in the storage queue: a sound that has to wait shouldn't hold up saving
     case "mention":
-      return serial(() => onMention(msg, sender));
+      return onMention(msg, sender);
     case "addUsers":
       return serial(() => addUsers(msg.names));
     case "updateUser":
@@ -845,7 +909,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         await browser.storage.local.set({ sidebarPins: next });
       });
     case "clearLog":
-      return serial(() => browser.storage.local.set({ log: [] }));
+      return serial(() => { forgetActivity(); return browser.storage.local.set({ log: [] }); });
     case "pins:add":
       return serial(() => addPinned(msg.pin, sender, "twitch"));
     case "pins:ended":
@@ -865,6 +929,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       return serial(() => browser.storage.local.set({ pins: [] }));
     case "resetStats":
       return serial(async () => {
+        hitsWaiting = new Map();
         const { users } = await load();
         users.forEach((u) => { u.hits = 0; u.lastSeen = null; });
         await browser.storage.local.set({ users });
@@ -874,6 +939,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
     case "resetAll":
       return serial(async () => {
         const synced = await syncArea.get(null).catch(() => ({}));
+        forgetActivity();
         await browser.storage.local.clear();
         lastAlert.clear();
         unread = 0;
@@ -882,6 +948,8 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         watchData = emptyWatch();
         watchSessions = [];
         watchOpen.clear();
+        watchChanged.clear();
+        watchChangedSessions.clear();
         watchDirty = false;
         // an erase is deliberate: clear the synced copy too instead of merging it back in
         const people = Object.fromEntries(Object.keys(synced).filter((k) => k.startsWith("u:")).map((k) => [k.slice(2), {}]));
@@ -930,8 +998,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         watchData = emptyWatch();
         watchSessions = [];
         watchOpen.clear();
-        watchDirty = false;
-        await browser.storage.local.set({ watch: watchData, watchSessions });
+        await saveWatch();
       });
     case "watch:import":
       return safe(serial(async () => {
@@ -954,9 +1021,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
           n++;
         }
         // already inside the storage queue, so write directly (queuing again would wait on itself)
-        watchDirty = false;
-        watchLastFlush = Date.now();
-        await browser.storage.local.set({ watch: watchData, watchSessions });
+        await saveWatch();
         return { channels: n };
       }));
     case "paints:lookup":

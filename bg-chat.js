@@ -406,7 +406,7 @@ browser.tabs.onRemoved.addListener((id) => dropTabs.delete(id));
 let lastKeywordSound = 0;
 
 async function onKeyword(msg, sender) {
-  const { settings, log } = await load();
+  const { settings } = await load();
   if (!settings.enabled) return {};
   const login = TCW.normalize(msg.login);
   if (!CH_RE.test(login)) return {};
@@ -421,9 +421,7 @@ async function onKeyword(msg, sender) {
     msgId: msg.msgId ? String(msg.msgId) : null,
     channel
   };
-  log.unshift({ kind: "keyword", term, login, display, channel, text, time: now, color: settings.hlColor, ...target });
-  if (log.length > logCap(settings)) log.length = logCap(settings);
-  await browser.storage.local.set({ log });
+  addActivity({ kind: "keyword", term, login, display, channel, text, time: now, color: settings.hlColor, ...target });
 
   const result = {};
   if (now - lastKeywordSound >= 1500) {
@@ -501,7 +499,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
     case "emotes:resetStats":
       return serial(() => browser.storage.local.set({ emoteStats: {}, emoteRecent: [], emoteLearn: {} }));
     case "keyword":
-      return serial(() => onKeyword(msg, sender));
+      return onKeyword(msg, sender);
     case "modlog:clear":
       return serial(() => browser.storage.local.set({ modLog: [] }));
     case "claim":
