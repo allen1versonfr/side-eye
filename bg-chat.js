@@ -281,9 +281,9 @@ function flushModLog() {
 
 const roomIds = new Map(); // channel -> Twitch user id
 
-async function getJson(url, opts = {}) {
+async function getJson(url, { timeout = 10000, ...opts } = {}) {
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 10000);
+  const timer = setTimeout(() => ctl.abort(), timeout);
   try {
     const r = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", signal: ctl.signal, ...opts });
     if (r.status === 404) return null;

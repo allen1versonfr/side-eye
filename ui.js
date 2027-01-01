@@ -96,13 +96,18 @@ function armed(btn, label, action) {
     if (!btn.classList.contains("armed")) {
       btn.classList.add("armed");
       btn.textContent = label;
-      timer = setTimeout(() => { btn.classList.remove("armed"); btn.textContent = original; }, 3000);
+      timer = setTimeout(() => {
+        btn.classList.remove("armed");
+        btn.textContent = original;
+        if (pendingRender) scheduleRender();
+      }, 3000);
       return;
     }
     clearTimeout(timer);
     btn.classList.remove("armed");
     btn.textContent = original;
     await action();
+    if (pendingRender) scheduleRender();
   });
 }
 
@@ -119,6 +124,9 @@ function editing() {
   if (!a || !a.closest) return false;
   return !!a.closest("#people, #activity") && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);
 }
+
+// A button waiting for its second click must stay where it is.
+const confirming = () => !!document.querySelector("#people .armed, #activity .armed");
 
 function userColor(login, fallback) {
   const u = state.users.find((x) => x.login === login);
@@ -252,7 +260,7 @@ function renderActivity() {
   const hasPings = state.log.some(isPing);
   const hasWords = state.log.some((e) => e.kind === "keyword");
   const special = ["__pings", "__watch", "__words"];
-  sel.replaceChildren(...[
+  const options = [
     h("option", { value: "" }, "Everyone"),
     hasPings ? h("option", { value: "__pings" }, "Mentions & replies to me") : null,
     hasWords ? h("option", { value: "__words" }, "Highlighted words") : null,
@@ -261,7 +269,10 @@ function renderActivity() {
       const e = state.log.find((x) => x.login === l);
       return h("option", { value: l }, e.display || l);
     })
-  ].filter(Boolean));
+  ].filter(Boolean);
+  // swapping the choices closes the list if it's open, so leave it alone until you're done with it
+  const names = (list) => [...list].map((o) => o.value + "|" + o.textContent).join("\n");
+  if (document.activeElement !== sel && names(options) !== names(sel.options)) sel.replaceChildren(...options);
   sel.value = logins.includes(keep) || (special.includes(keep) && [...sel.options].some((o) => o.value === keep)) ? keep : "";
 
   const entries = state.log.filter((e) =>
@@ -312,6 +323,8 @@ function fillSettings() {
   }
 }
 
+const LONG_TEXTS = { hlWords: "highlighted words", filterWords: "hidden words", filterUsers: "hidden people", channels: "channel list" };
+
 function renderSync() {
   const s = state.syncState;
   const el = $("#syncStatus");
@@ -319,7 +332,8 @@ function renderSync() {
   if (!state.settings.syncEnabled) el.textContent = "Sync is off on this computer";
   else if (!s) el.textContent = "Waiting for first sync…";
   else if (!s.ok) el.textContent = "Sync problem: " + (s.error || "unknown error");
-  else el.textContent = `Up to date · ${s.people || 0} ${s.people === 1 ? "person" : "people"} · ${ago(s.time)}`;
+  else el.textContent = `Up to date · ${s.people || 0} ${s.people === 1 ? "person" : "people"} · ${ago(s.time)}` +
+    (s.left && s.left.length ? `. Too long for Firefox Sync, so only on this computer: ${s.left.map((k) => LONG_TEXTS[k] || k).join(", ")}` : "");
 }
 
 function updateOutputs() {
@@ -538,7 +552,7 @@ function renderAll() {
 }
 
 function scheduleRender() {
-  if (editing()) {
+  if (editing() || confirming()) {
     pendingRender = true;
     fillSettings();
     return;
@@ -593,6 +607,7 @@ async function init() {
     }
   });
   $("#activityUser").addEventListener("change", renderActivity);
+  $("#activityUser").addEventListener("blur", () => setTimeout(renderActivity, 0));
   $("#clearLog").addEventListener("click", () => send("clearLog"));
   $("#syncNow").addEventListener("click", () => send("syncNow"));
 
@@ -604,11 +619,14 @@ async function init() {
     if (area !== "local") return;
     const patch = {};
     for (const k of ["settings", "users", "log", "syncState", "twitchSelf"]) if (ch[k]) patch[k] = ch[k].newValue;
+    const keys = Object.keys(patch);
+    if (!keys.length) return; // something else was saved (mod log, watch time, volumes...)
     applyData(patch);
-    scheduleRender();
+    if (keys.every((k) => k === "syncState" || k === "twitchSelf")) fillSettings();
+    else scheduleRender();
   });
   document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender && !editing()) scheduleRender(); }, 0));
-  setInterval(() => { if (!editing()) renderAll(); }, 30000);
+  setInterval(() => { if (!editing() && !confirming()) renderAll(); }, 30000);
 
   renderAll();
   let start = location.hash.slice(1);

@@ -860,14 +860,7 @@ class BackgroundService {
       return session.config.requestInterval;
     }
 
-    // Same logic as calculateEffectiveRequestInterval but for a specific count
-    if (authenticatedCount < 500) {
-      return 5000; // 5 seconds
-    } else if (authenticatedCount < 1000) {
-      return 2000; // 2 seconds
-    } else {
-      return 1000; // 1 second
-    }
+    return calculateAutoRequestInterval(authenticatedCount);
   }
 
   backgroundCleanupViewers(session) {

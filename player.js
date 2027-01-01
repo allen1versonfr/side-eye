@@ -132,7 +132,7 @@
 
   function catchUp() {
     const d = delayInfo();
-    if (!d || !d.vid || !d.vid.buffered.length) return;
+    if (!d || !d.vid || !d.vid.buffered.length || !isLive(d.vid)) return;
     const end = d.vid.buffered.end(d.vid.buffered.length - 1);
     if (end - d.vid.currentTime > 1.5) {
       d.vid.currentTime = end - 1;
@@ -175,7 +175,7 @@
   // so it's visible even in layouts where Twitch hides or renames the viewer count.
   function updateDelayBadge() {
     const d = S().delayBadge ? delayInfo() : null;
-    const ok = d && (d.latency != null || d.buffer != null) && !d.vid.paused;
+    const ok = d && (d.latency != null || d.buffer != null) && !d.vid.paused && isLive(d.vid); // a VOD or clip has no delay
     const t = ok ? delayText(d) : null;
     C.debug("delay", d && { latency: d.latency, buffer: d.buffer });
 

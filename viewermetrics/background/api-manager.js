@@ -3,6 +3,7 @@ class ApiManager {
   constructor() {
     this.requestQueue = [];
     this.requestCount = 0;
+    this.sentAt = []; // when each request of the last minute went out, answered or not
     this.maxRequests = 900; // API call limit per minute
     this.requestWindow = 60000; // 1 minute
     this.isProcessing = false;
@@ -92,9 +93,9 @@ class ApiManager {
       // Use rolling window rate limiting (matches actual requests per minute display)
       const now = Date.now();
       const oneMinuteAgo = now - 60000;
-      const requestsInLastMinute = this.dataStats.recentRequests.filter(
-        req => req.timestamp > oneMinuteAgo
-      ).length;
+      // Failed requests count too: when Twitch starts refusing, asking faster only makes it worse
+      this.sentAt = this.sentAt.filter(t => t > oneMinuteAgo);
+      const requestsInLastMinute = this.sentAt.length;
 
       // Check if we've hit the rate limit based on rolling window
       if (requestsInLastMinute >= this.maxRequests) {
@@ -144,7 +145,9 @@ class ApiManager {
       // Calculate bytes sent (approximate)
       const bytesSent = this.calculateRequestSize(request.url, request.options);
 
-      const response = await fetch(request.url, request.options);
+      this.sentAt.push(Date.now());
+      // One request that never gets an answer would otherwise hold up every other one
+      const response = await fetch(request.url, { ...request.options, signal: AbortSignal.timeout(15000) });
       this.requestCount++;
 
       if (!response.ok) {
@@ -727,7 +730,9 @@ class ApiManager {
     }));
 
     try {
+      this.sentAt.push(Date.now());
       const response = await fetch('https://gql.twitch.tv/gql', {
+        signal: AbortSignal.timeout(15000),
         method: 'POST',
         headers: this.getTwitchHeaders(),
         body: JSON.stringify(payload)

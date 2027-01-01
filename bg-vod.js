@@ -39,8 +39,17 @@ function isLivePlaylist(url) {
   }
 }
 
+// Other sites keep videos on the same servers; only Twitch's own player is touched.
+function fromTwitch(d) {
+  try {
+    return /(?:^|\.)twitch\.tv$/i.test(new URL(d.documentUrl || d.originUrl || "").hostname);
+  } catch (e) {
+    return false;
+  }
+}
+
 browser.webRequest.onBeforeRequest.addListener((d) => {
-  if (!vodSettings.vodUnmute || d.method !== "GET" || isLivePlaylist(d.url)) return;
+  if (!vodSettings.vodUnmute || d.method !== "GET" || !fromTwitch(d) || isLivePlaylist(d.url)) return;
   let filter;
   try {
     filter = browser.webRequest.filterResponseData(d.requestId);
