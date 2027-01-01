@@ -107,13 +107,23 @@
     } catch (e) { /* a page object we can't read */ }
   }
 
+  // React makes a new props object when something changes, so one that was searched before gives the same answer.
+  const searched = new WeakMap(); // props -> pins found in them
+
   function pinsFromReact(node) {
-    const out = [];
     let f = fiberOf(node);
-    for (let i = 0; f && i < 25 && !out.length; i++, f = f.return) {
-      findInProps(f.memoizedProps || f.pendingProps, out);
+    for (let i = 0; f && i < 25; i++, f = f.return) {
+      const props = f.memoizedProps || f.pendingProps;
+      if (!props || typeof props !== "object") continue;
+      let out = searched.get(props);
+      if (!out) {
+        out = [];
+        findInProps(props, out);
+        searched.set(props, out);
+      }
+      if (out.length) return out;
     }
-    return out;
+    return [];
   }
 
   // ---------- fallback: the text on screen ----------
@@ -181,11 +191,13 @@
     return found;
   }
 
+  let lastScan = 0;
   function scan() {
     if (!S() || !S().enabled || !S().pinsAuto) return;
     const ch = C.currentChannel();
-    if (!ch) return;
+    if (!ch || !document.querySelector(C.CONTAINER_SEL)) return; // without chat you can't tell whether a pin is still up
     const now = Date.now();
+    lastScan = now;
     const found = currentPins();
     for (const [k, p] of found) {
       missing.delete(k);
@@ -212,16 +224,18 @@
 
   let scanTimer = 0;
   function soon() {
-    if (!scanTimer) scanTimer = setTimeout(() => { scanTimer = 0; scan(); }, 300);
+    // at most once a second, however busy chat is
+    if (!scanTimer) scanTimer = setTimeout(() => { scanTimer = 0; scan(); }, Math.max(300, lastScan + 1000 - Date.now()));
   }
 
   // react quickly when the top of chat changes, and look every couple of seconds anyway
+  // (a chat row coming or going is never a pin, and that's nearly everything that happens here)
+  const pinPart = (n) => n.nodeType === 1 && !n.matches(C.LINE_SEL) && (n.matches(PIN_SEL) || !!n.querySelector(PIN_SEL));
   const mo = new MutationObserver((records) => {
+    if (scanTimer) return;
     for (const r of records) {
-      for (const n of r.addedNodes) {
-        if (n.nodeType === 1 && (n.matches(PIN_SEL) || n.querySelector(PIN_SEL))) return soon();
-      }
-      if (r.removedNodes.length && onScreen.size) return soon();
+      for (const n of r.addedNodes) if (pinPart(n)) return soon();
+      if (onScreen.size) for (const n of r.removedNodes) if (pinPart(n)) return soon();
     }
   });
   const watchRoot = () => document.querySelector(C.CONTAINER_SEL) || document.body;
@@ -246,6 +260,7 @@
     const bar = want && C.input ? C.input.toolbar() : null;
     if (!bar) { if (old && !want) old.remove(); return; }
     if (old && bar.contains(old)) return;
+    if (old) old.remove();
     const b = el("button", { id: "tcw-pins-btn", class: "tcw-tb-btn", title: "Pinned messages in this channel (Side Eye)", "aria-label": "Pinned messages in this channel" }, "📌");
     b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); if (pop) closePop(); else openPop(); });
     bar.prepend(b);

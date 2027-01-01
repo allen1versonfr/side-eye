@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.23.1
+
+- **Less work in busy chats.** Looking for pinned messages takes about a fifth of the effort, and stable volume no longer makes Firefox
+  re-measure the page 20 times a second.
+- **Side Eye connects to a channel's chat within a few seconds.** When you came from the Browse page it could take up to 30, and
+  deleted messages weren't recovered until then.
+- **Volume memory keeps to the right channel.** Changing the volume and then quickly switching could save it for the next channel.
+- Recovered messages no longer pile up at the top of chat.
+- Watch time and the activity list are saved in small pieces instead of being rewritten in full all the time, and an alert sound that
+  can't play no longer holds up saving.
+- Sound processing for a video Twitch has replaced is let go after a while, so it doesn't build up.
+- A pin isn't marked as ended when chat is closed, and the 🎚 and 📌 buttons can't show up twice.
+- "Delete my paints" says what happened right below its button, also when it fails.
+
 ## 3.23.0
 
 - **Ads go quiet, and you know when the stream is back.** During an ad the sound drops and the corner of the player counts down the whole

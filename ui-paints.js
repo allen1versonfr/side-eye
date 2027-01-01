@@ -531,8 +531,15 @@ async function initPaints() {
   $("#paintOptInBtn").addEventListener("click", () => send("setSettings", { patch: { paintsOthers: true } }));
   $("#clearHiddenPaints").addEventListener("click", () => browser.storage.local.set({ paintHidden: [] }));
   armed($("#resetPaints"), "Click again", async () => {
-    await call("paints:reset");
-    dataMsg("Your saved paints were deleted.", "ok");
+    const el = $("#resetPaintsMsg");
+    try {
+      await call("paints:reset");
+      el.textContent = "Your saved paints were deleted.";
+      el.className = "hint ok";
+    } catch (e) {
+      el.textContent = "Couldn't delete your paints: " + e.message;
+      el.className = "hint err";
+    }
   });
   $("#redirectUrl").addEventListener("focus", (e) => e.target.select());
 

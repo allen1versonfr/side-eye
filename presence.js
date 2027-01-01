@@ -5,6 +5,8 @@
   if (!C || !C.isTop || C.presence) return;
   C.presence = true;
 
+  document.querySelector(".tcw-viewer-panel")?.remove(); // left on open tabs by version 3.22.0
+
   function beat() {
     if (!C.settings || !C.settings.enabled) return;
     const channel = C.currentChannel();
