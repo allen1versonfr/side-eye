@@ -134,6 +134,7 @@ async function lateClip(slug) {
 
 browser.runtime.onMessage.addListener((msg, sender) => {
   if (!msg) return;
+  if (msg.type === "live:ask" && sender.tab) { const i = liveInfo(sender.tab.id, String(msg.channel || "")); return Promise.resolve({ ads: i.ads, skew: i.skew }); }
   if (msg.type === "live:get" && sender.tab) return Promise.resolve(liveInfo(sender.tab.id, String(msg.channel || "")));
   if (msg.type === "late:get") return lateInfo(TCW.normalize(msg.channel));
   if (msg.type === "late:clip") return lateClip(msg.slug);

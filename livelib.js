@@ -35,7 +35,13 @@
         if (a.CLASS === "twitch-stitched-ad" || /^stitched-ad/.test(a.ID || "")) {
           const start = Date.parse(a["START-DATE"]);
           const dur = Number(a.DURATION) * 1000;
-          if (start && dur > 0 && dur < 600000) ads.push({ id: a.ID, start, dur });
+          // The next ad of a break is only announced when it starts, but each one says how many there are, and the first
+          // how long they all take.
+          const nth = Number(a["X-TV-TWITCH-AD-POD-POSITION"]) || 0;
+          const count = Math.min(20, Number(a["X-TV-TWITCH-AD-POD-LENGTH"]) || 1);
+          const all = Number(a["X-TV-TWITCH-AD-POD-FILLED-DURATION"]) * 1000;
+          const rest = nth === 0 && all > 0 && all < 1200000 ? Math.max(all, dur) : Math.max(1, count - nth) * dur;
+          if (start && dur > 0 && dur < 600000) ads.push({ id: a.ID, start, dur, till: start + rest });
         }
       } else if (line.startsWith("#EXT-X-PROGRAM-DATE-TIME:")) {
         t = Date.parse(line.slice(25));
@@ -65,10 +71,18 @@
       if (cur && a.start <= cur.end + 1500) cur.end = Math.max(cur.end, a.start + a.dur);
       else {
         if (cur && at < cur.end && at >= cur.start) return cur;
-        cur = { start: a.start, end: a.start + a.dur };
+        cur = { start: a.start, end: Math.max(a.till || 0, a.start + a.dur) };
       }
     }
     return cur && at >= cur.start && at < cur.end ? cur : null;
+  }
+
+  // Is the picture the real stream right now? The player's stream clock (`sync`, ms) ticks along with the broadcast on the
+  // real stream, and during an ad reads the ad's own, old clock or stands still. `at` is the video's time (ms).
+  function streamProof(p, sync, at, now) {
+    if (!(Math.abs(sync - now) < 600000)) { p.sync = null; return false; }
+    if (p.sync == null || sync !== p.sync || at < p.at) { p.sync = sync; p.at = at; }
+    return at - p.at < 3000;
   }
 
   const clock = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
@@ -155,7 +169,7 @@
   // Fed one sample a second: a tiny picture (Uint8 RGB), the sound's shape and level, and chat's pace. It learns what
   // the break looks and sounds like, then waits for the picture to become something else and stay that way.
 
-  const WAKE = { learn: 12, hold: 5, holdAlone: 10, holdLoop: 24, holdPart: 12, settle: 30 };
+  const WAKE = { learn: 12, hold: 5, holdAlone: 10, holdLoop: 24, holdPart: 12, settle: 30, talk: 15 };
 
   function hist(px) {
     const h = new Float32Array(64);
@@ -205,7 +219,7 @@
     return x / 2;
   }
 
-  function newWake() { return { n: 0, looks: [], sounds: [], own: 0, ownSound: 0, chat: [], away: 0, sound: 0, maybe: [], loops: 0, first: [], ownPart: 0, part: 0, alive: 0, calm: 0, last: null, known: null }; }
+  function newWake() { return { n: 0, looks: [], sounds: [], own: 0, ownSound: 0, chat: [], away: 0, sound: 0, maybe: [], loops: 0, first: [], ownPart: 0, part: 0, alive: 0, calm: 0, loud: 0, last: null, known: null }; }
 
   // s: { px, bands (sums to 1, or null when silent), chat }. Returns "" or why it thinks they're back.
   function wakeStep(w, s) {
@@ -227,14 +241,15 @@
     if (other) { w.away++; if (w.maybe.length < 30) w.maybe.push(look); } else {
       w.away = Math.max(0, w.away - 2);
       // it went somewhere else and came back to the break: that other picture is part of the break too
-      if (!w.away && w.maybe.length) { if (w.maybe.length > 2) w.loops++; w.looks.push(...w.maybe.slice(0, Math.max(0, 50 - w.looks.length))); w.maybe = []; }
+      if (!w.away && w.maybe.length) { if (w.maybe.length > 7) w.loops++; w.looks.push(...w.maybe.slice(0, Math.max(0, 50 - w.looks.length))); w.maybe = []; }
     }
     const slimit = Math.max(0.22, w.ownSound * 1.5);
     if (look) {
       // a piece of the picture that changed and stays changed (alerts come and go within seconds)
       const piece = Math.min(...w.looks.map((l) => partGap(l, look)));
       // ... and has someone moving in it, unlike a banner
-      const on = w.ownPart < 0.02 && piece > 0.025 && !drift;
+      // it pops in; a sky that slowly changes color doesn't count
+      const on = w.ownPart < 0.02 && piece > 0.025 && !drift && (w.part > 0 || (!!w.last && partGap(w.last, look) > 0.02));
       w.part = on ? w.part + 1 : Math.max(0, w.part - 3);
       w.alive = w.part ? w.alive + (on && w.last && stir(w.looks, w.last, look) > 3 ? 1 : 0) : 0;
       if (!other && !on) { w.known = look; if (drift && near > limit * 0.45) { w.looks.push(look); if (w.looks.length > 60) w.looks.splice(6, 1); } }
@@ -246,6 +261,8 @@
     // sound started or changed; a break that was silent and now isn't counts too
     const newSound = s.bands && (snear == null || snear > slimit);
     w.sound = newSound ? Math.min(12, w.sound + 1) : Math.max(0, w.sound - 0.5);
+    // the break was silent for a minute or more and now there's sound that doesn't stop
+    w.loud = !w.sounds.length && s.bands ? w.loud + 1 : 0;
     // the break's own picture drifting (a countdown, a slow animation) becomes part of what it knows
     if (look && !other && !w.part && near > limit * 0.45 && w.looks.length < 60) w.looks.push(look);
     if (s.bands && !newSound && !other && snear > slimit * 0.5 && w.sounds.length < 60) w.sounds.push(s.bands);
@@ -255,6 +272,7 @@
     if (w.away >= WAKE.hold && (w.sound >= 2 || lively)) return w.sound >= 2 ? "picture and sound" : "picture and chat";
     if (w.part >= WAKE.holdPart && w.alive >= w.part * 0.5 && (w.sound >= 2 || lively)) return "part of the picture and sound";
     if (w.part >= WAKE.settle && w.alive >= w.part * 0.5) return "part of the picture";
+    if (w.loud >= WAKE.talk && w.n - w.loud > 60) return "sound";
     if (w.calm >= WAKE.settle) return "a new scene";
     // a break that's a video of its own keeps changing: on the picture alone, give it longer
     if (w.away >= (w.loops || w.own > 0.3 ? WAKE.holdLoop : WAKE.holdAlone)) return "picture";
@@ -551,7 +569,7 @@
   }
 
   const API = {
-    masterChannel, parseLive, adBreak, clock, RECOVER, recoverGain, PULSE, newPulse, pulseAdd, pulseLine, pulsePeaks, replayRange, pickSegs,
+    masterChannel, parseLive, adBreak, streamProof, clock, RECOVER, recoverGain, PULSE, newPulse, pulseAdd, pulseLine, pulsePeaks, replayRange, pickSegs,
     WAKE, newWake, wakeStep, toMp4
   };
   if (typeof module !== "undefined" && module.exports) module.exports = API;

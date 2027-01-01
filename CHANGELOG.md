@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.23.0
+
+- **Ads go quiet, and you know when the stream is back.** During an ad the sound drops and the corner of the player counts down the whole
+  break, even when it's six ads in a row. Press **Hear it** to keep the sound. Afterwards it tells you if chat went wild while you were
+  gone, with a button to watch that part, and offers to catch up if the ad left you behind. It doesn't block ads.
+- **Rewind to the loud moments.** Move the mouse over a live stream to see how busy chat was over the last 4 minutes. Click a spike to
+  replay it; the stream keeps running quietly behind it. **Save last 30 s** puts a video file in your Downloads.
+- **Wake me when they're back.** On a break or a starting-soon screen, press it in the new **Stream** tab (or the 🎚 menu). The stream goes quiet
+  and you hear a sound when they return.
+- **Stream tab: what did I miss?** Opened a stream late? Side Eye's popup shows its best clips (they play right there), when chat went
+  off and what they've been playing.
+- Nothing is added to the Twitch page until you use it. Ad recovery and rewind each have a switch in Settings → Player & audio.
+- Side Eye's small regular checks now share one timer, and rest in tabs you aren't looking at.
+
 ## 3.22.1
 
 - **The Who's watching box under the stream is gone.** Side Eye still looks for your watchlist and tells you when someone turns up. See who's

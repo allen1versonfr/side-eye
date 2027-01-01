@@ -268,8 +268,16 @@
   // every 2 s: three in a row, so a short hiccup doesn't bring up the prompt
   function checkBehind() {
     if (catching) return;
-    const st = S().catchupPrompt && S().enabled && !catchDismissed ? catchState() : null;
+    // not while the corner of the player already says something (an ad, a replay, a break)
+    const busy = !!C.watch && C.watch.busy();
+    const st = S().catchupPrompt && S().enabled && !catchDismissed && !busy ? catchState() : null;
     behindTicks = st && st.offer && !st.vid.paused && isLive(st.vid) ? behindTicks + 1 : 0;
+    updateCatchPrompt();
+  }
+
+  function hideCatchPrompt() {
+    if (catching) return;
+    behindTicks = 0;
     updateCatchPrompt();
   }
 
@@ -931,6 +939,15 @@
     return typeof lat === "number" && lat > 0 && lat < 600 ? now - lat * 1000 : null;
   }
 
+  // True when the player's own clock says this is the real stream, whatever a playlist says about ads.
+  let proof = { vid: null, sync: null, at: 0 };
+  function onStream(skew = 0) {
+    const vid = mainVideo();
+    if (!vid) return false;
+    if (proof.vid !== vid) proof = { vid, sync: null, at: 0 };
+    return TCWLive.streamProof(proof, Number(call(playerInstance(), "getSyncTime")), vid.currentTime * 1000, Date.now() + skew);
+  }
+
   // Lets "wake me" hear the stream (its shape, not a recording). null until the page may play sound.
   let ear = null;
   function listen() {
@@ -957,7 +974,7 @@
   }
 
   C.player = {
-    delayInfo, getVolume, setVolume, refreshPlayer, levelGain, showVipBanner, PRESETS, mainVideo, playPos, listen, unlisten,
-    catchingUp: () => !!catching, touched: () => Date.now() - lastInput
+    delayInfo, getVolume, setVolume, refreshPlayer, levelGain, showVipBanner, PRESETS, mainVideo, playPos, onStream, listen, unlisten,
+    catchingUp: () => !!catching, hideCatchPrompt, touched: () => Date.now() - lastInput
   };
 })();

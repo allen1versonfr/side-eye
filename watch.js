@@ -71,8 +71,9 @@
     const sig = kind + "|" + buttons.map((b) => b[0]).join("|");
     if (old && old.parentElement === root && sig === pillSig) { old.firstChild.textContent = text; return; }
     if (old) old.remove();
+    P.hideCatchPrompt(); // one box at a time
     pillSig = sig;
-    root.append(el("div", { id: "tcw-watch-pill", class: "tcw-catchup tcw-watch-pill", role: "status" }, el("span", {}, text),
+    root.append(el("div", { id: "tcw-watch-pill", class: "tcw-catchup tcw-watch-pill" + (kind === "ad" ? " tcw-right" : ""), role: "status" }, el("span", {}, text),
       ...buttons.map(([label, fn, main]) => {
         const b = el("button", { type: "button", class: "tcw-btn" + (main ? " tcw-primary" : "") }, label);
         b.addEventListener("click", (e) => { e.stopPropagation(); fn(); });
@@ -124,11 +125,26 @@
     adTick();
   }
 
+  // An ad at the very start can be announced before this page is listening, so it also asks for a while after opening a channel.
+  let askTimers = [];
+  function askAds() {
+    askTimers.forEach(clearTimeout);
+    askTimers = [0, 1000, 2500, 5000, 10000].map((ms) => setTimeout(async () => {
+      if (!on("adRecovery") || ads.length || !isLive()) return;
+      const ch = channel();
+      const r = await browser.runtime.sendMessage({ type: "live:ask", channel: ch }).catch(() => null);
+      if (r && r.ads.length && !ads.length && ch === channel()) onAds({ channel: ch, ...r });
+    }, ms));
+  }
+
   function adTick() {
     const at = P.playPos(skew, ads);
     const vid = P.mainVideo();
     if (at == null || !vid) return;
-    const cur = on("adRecovery") ? V.adBreak(ads, at) : null;
+    // Both have to agree: the playlist has an ad here, and the picture isn't the real stream. Muting the stream itself
+    // would be far worse than hearing a second of an ad.
+    const real = P.onStream(skew);
+    const cur = on("adRecovery") && !real ? V.adBreak(ads, at) : null;
     if (cur && !ad) {
       ad = { ...cur, seen: Date.now() };
       heard = false;
@@ -149,7 +165,7 @@
       setNote("ad", "");
       if (on("adRecovery")) afterAd(was);
     }
-    if (!ad && !ads.some((a) => a.start + a.dur > at)) { clearInterval(adTimer); adTimer = 0; }
+    if (!ad && !ads.some((a) => Math.max(a.till || 0, a.start + a.dur) > at)) { clearInterval(adTimer); adTimer = 0; }
   }
 
   async function afterAd(was) {
@@ -464,7 +480,7 @@
     applyQuiet();
     const chat = fresh;
     fresh = 0;
-    if (V.adBreak(ads, P.playPos(skew, ads) || 0)) return; // an ad isn't them coming back
+    if (ad || (!P.onStream(skew) && V.adBreak(ads, P.playPos(skew, ads) || 0))) return; // an ad isn't them coming back
     let px = null;
     try {
       wake.g.drawImage(vid, 0, 0, 24, 14);
@@ -537,7 +553,7 @@
       fresh++;
       V.pulseAdd(pulse, now(), m.login);
     },
-    nav: reset,
+    nav: () => { reset(); askAds(); },
     settings: (s, keys) => {
       if (!keys) return;
       if (keys.has("enabled") && !s.enabled) return reset();
@@ -559,5 +575,7 @@
     if (delays.length > 90) { delays.shift(); buffers.shift(); }
   }, true);
 
-  C.watch = { startWake, stopWake, waking: () => !!wake, startReplay, stopReplay, saveLast, onAds };
+  askAds();
+
+  C.watch = { busy: () => notes.size > 0, startWake, stopWake, waking: () => !!wake, startReplay, stopReplay, saveLast, onAds };
 })();
